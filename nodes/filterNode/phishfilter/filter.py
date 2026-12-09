@@ -31,17 +31,18 @@ def _registered(domain: str) -> str:
 
 
 class Filter:
-    def __init__(self, rows, last_update: str | None):
+    def __init__(self, rows, last_update: str | None, update_failed: bool = False):
         """rows: (domain, source) pairs, as returned by db.load_active."""
         self._sources: dict[str, set[str]] = {}
         for domain, source in rows:
             self._sources.setdefault(domain, set()).add(source)
         self._last_update = last_update
+        self._update_failed = update_failed
 
     @classmethod
-    def from_db(cls, conn: sqlite3.Connection) -> "Filter":
+    def from_db(cls, conn: sqlite3.Connection, update_failed: bool = False) -> "Filter":
         """Build the Filter once at startup from the local database."""
-        return cls(db.load_active(conn), db.last_update(conn))
+        return cls(db.load_active(conn), db.last_update(conn), update_failed)
 
     def check(self, email: ParsedEmail) -> FilterResult:
         """Look up the sender domain. Never raises, never reads anything else."""
@@ -57,6 +58,7 @@ class Filter:
         listed = self._find(domain)
         if listed:
             result.decision = "phishing"
+            result.matched_domain = listed
             result.findings.append(f"sender domain {domain} matches listed phishing domain {listed}")
             result.sources = sorted(self._sources[listed])
         return result
@@ -77,6 +79,11 @@ class Filter:
             candidate = candidate.split(".", 1)[1]
 
     def _limitations(self) -> list[str]:
+        notes = [SCOPE]
         if self._last_update is None:
-            return [SCOPE, "the phishing-domain list was never downloaded, so the list is empty"]
-        return [SCOPE, f"phishing-domain list last updated {self._last_update} (UTC)"]
+            notes.append("the phishing-domain list was never downloaded, so the list is empty")
+        else:
+            notes.append(f"phishing-domain list last updated {self._last_update} (UTC)")
+        if self._update_failed:
+            notes.append("the list update failed at startup, so older data is used")
+        return notes

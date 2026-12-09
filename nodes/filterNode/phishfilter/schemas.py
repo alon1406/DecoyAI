@@ -26,3 +26,4 @@ class FilterResult:
     sources: list[str] = field(default_factory=list)      # which lists matched
     checked: list[str] = field(default_factory=list)      # what was checked
     limitations: list[str] = field(default_factory=list)  # what is not covered
+    matched_domain: str = ""   # the listed domain that matched, "" if none

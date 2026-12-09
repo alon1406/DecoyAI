@@ -53,7 +53,7 @@ def test_duplicate_insert_refreshes_expiry_and_keeps_first_seen(conn):
 
 def test_same_domain_from_two_sources_is_two_rows(conn):
     insert(conn, "evil.com", "openphish", 30, now=NOW)
-    insert(conn, "evil.com", "analyst", 180, now=NOW)
+    insert(conn, "evil.com", "second_source", 30, now=NOW)
     assert len(load_active(conn, now=NOW)) == 2
 
 
@@ -172,11 +172,11 @@ def test_store_update_drops_invalid_and_malicious_domains(conn):
 
 @pytest.mark.parametrize("bad_batch", [("Bad Source", {"x.com"}, 30), ("openphish", {"x.com"}, 0)])
 def test_store_update_is_all_or_nothing(conn, bad_batch):
-    insert(conn, "keep.com", "analyst", 180, now=NOW)
+    insert(conn, "keep.com", "second_source", 30, now=NOW)
     with pytest.raises(ValueError):
         db.store_update(conn, [("openphish", {"first.com"}, 30), bad_batch], NOW)
     # the first, valid batch was rolled back too
-    assert load_active(conn, now=NOW) == [("keep.com", "analyst")]
+    assert load_active(conn, now=NOW) == [("keep.com", "second_source")]
     assert db.last_update(conn) is None
     assert db.last_count(conn, "openphish") is None
 

@@ -80,8 +80,8 @@ def test_uppercase_and_trailing_dot_are_normalized():
 
 
 def test_domain_from_two_sources_reports_both():
-    the_filter = Filter([("evil.com", "phishing_database"), ("evil.com", "analyst")], LAST_UPDATE)
-    assert run_check(the_filter, "evil.com").sources == ["analyst", "phishing_database"]
+    the_filter = Filter([("evil.com", "phishing_database"), ("evil.com", "second_source")], LAST_UPDATE)
+    assert run_check(the_filter, "evil.com").sources == ["phishing_database", "second_source"]
 
 
 @pytest.mark.parametrize("sender", ["evil.com", "good.com", "gmail.com", ""])
@@ -104,7 +104,7 @@ def test_from_db_loads_active_domains_and_last_update():
     conn = db.connect(":memory:")
     now = datetime.now(timezone.utc)
     db.store_update(conn, [("phishing_database", {"evil.com"}, 30)], now)
-    db.insert(conn, "old.com", "analyst", 1, now=now - timedelta(days=5))  # already expired
+    db.insert(conn, "old.com", "second_source", 1, now=now - timedelta(days=5))  # already expired
     the_filter = Filter.from_db(conn)
     conn.close()
     assert run_check(the_filter, "evil.com").decision == "phishing"
@@ -122,3 +122,14 @@ def test_lookup_takes_less_than_a_millisecond():
         the_filter.check(email)
     per_check = (time.perf_counter() - start) / len(emails)
     assert per_check < 0.001
+
+
+# --- Stage 5: the matched domain is kept for the template explanation ---
+
+@pytest.mark.parametrize("sender", ["evil.com", "mail.evil.com"])
+def test_matched_domain_is_the_listed_domain(sender):
+    assert run_check(make_filter("evil.com"), sender).matched_domain == "evil.com"
+
+
+def test_matched_domain_is_empty_when_not_detected():
+    assert run_check(make_filter("evil.com"), "good.com").matched_domain == ""

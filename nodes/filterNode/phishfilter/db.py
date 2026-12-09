@@ -19,7 +19,7 @@ from phishfilter.domains import normalize_domain
 
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "data" / "schema.sql"
 
-# A source name: lowercase letters, digits and underscore only (e.g. "openphish", "analyst").
+# A source name: lowercase letters, digits and underscore only (e.g. "phishing_database").
 _SOURCE = re.compile(r"^[a-z0-9_]{1,40}$")
 
 # --- The only SQL statements in this module (fixed text, '?' for every value) ---
