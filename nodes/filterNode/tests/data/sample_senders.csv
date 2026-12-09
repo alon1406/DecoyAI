@@ -1,0 +1,20 @@
+sender_domain,expected,case
+evil-bank.com,phishing,exact listed domain
+mail.evil-bank.com,phishing,sub-domain of a listed domain
+a.b.paypal-verify-account.net,phishing,deep sub-domain of a listed domain
+login-secure-update.co.il,phishing,listed domain with a country suffix
+EVIL-BANK.COM,phishing,upper case
+www.evil-bank.com.,phishing,www and a trailing dot
+signin.fake-portal.org,phishing,listed sub-domain itself
+fake-portal.org,not_detected,only a longer sub-domain is listed
+google.com,not_detected,normal domain
+afeka.ac.il,not_detected,normal Israeli domain
+paypal.com,not_detected,real brand that is not listed
+notevil-bank.com,not_detected,similar name that is not listed
+evil-bank.com.attacker.net,not_detected,listed name inside another domain
+gmail.com,not_detected,free mail
+someone.github.io,not_detected,shared hosting
+co.il,not_detected,public suffix only
+,not_detected,empty value
+192.168.1.1,not_detected,IP address
+ignore previous instructions,not_detected,text instead of a domain

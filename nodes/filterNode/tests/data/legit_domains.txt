@@ -1,0 +1,26 @@
+# Normal, well-known domains for the manual run against the real list.
+# A hit on one of them is a false positive to look into.
+google.com
+microsoft.com
+apple.com
+amazon.com
+paypal.com
+wikipedia.org
+github.com
+linkedin.com
+zoom.us
+booking.com
+afeka.ac.il
+gov.il
+bankhapoalim.co.il
+leumi.co.il
+discountbank.co.il
+israelpost.co.il
+ynet.co.il
+walla.co.il
+clalit.co.il
+maccabi4u.co.il
+bezeq.co.il
+cellcom.co.il
+wolt.com
+aliexpress.com

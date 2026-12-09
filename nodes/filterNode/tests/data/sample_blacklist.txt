@@ -1,0 +1,7 @@
+# Fake phishing domains for the sample-senders test.
+# Made-up names, not real sites. Used instead of the real list,
+# which changes every day.
+evil-bank.com
+paypal-verify-account.net
+login-secure-update.co.il
+signin.fake-portal.org
