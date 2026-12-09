@@ -59,12 +59,12 @@ The files in the repo are the single source of truth.
 | 20.11 | The update job runs at system startup, not on a background schedule. If the last successful update is older than 12 hours: download, insert/refresh, delete expired. Otherwise skip the download. If the download fails, continue with the old data (never block startup) and report the last update date as a limitation. Then the Filter loads the active domains into memory. |
 | 26.11 | No analyst path in the Filter. The only source of the blacklist is the Phishing.Database domain list. Stage 6 (analyst path) is removed from the plan. Analyst feedback, if any, goes only to the Vector DB. |
 | 09.12 | New Stage 6 (in place of the removed analyst path): test the Filter with sample sender-domain lists, as if the Parser had returned them. Part A is an automatic test with a small fake blacklist (`tests/test_sample_senders.py`, data in `tests/data/`). Part B is a manual run against the real list (`python -m offline.try_filter`) that prints domains defanged (`evil[.]com`). No change to the Filter code. Explained in `docs/stage6-domain-lists-explained-he.pdf`. |
+| 09.12 | Stage 7 (measurement on real emails, with and without the Filter) is removed. The Stage 6 sample-list test is enough for the Filter part of the report. The Filter's hit rate on real phishing emails is stated as not measured. |
 
 **Open decisions (do not assume):**
 - Whether to delete `phishfilter/urls.py` and `tests/test_urls.py`. They are not used by the Filter any more (no URL feeds) and are kept until Alon decides.
 - Which Parser header `sender_domain` comes from (`From` or the real sending server). To agree with Daniel.
 - If the system runs continuously for more than 12 hours, whether to check for a list update again while running. To decide in Stage 5.
-- Whether Stage 7 (measurement on real emails, with and without the Filter) is still done, or the Stage 6 sample-list test is enough for the Filter part of the report.
 - Whether to add free hosting services seen in the real list (`pages.dev`, `web.app`, `appspot.com`, `duckdns.org`) to `SHARED_HOSTING`.
 - Whether the final output keeps a numeric confidence score (the approved architecture uses verbal summaries only). To confirm with the supervisor.
 

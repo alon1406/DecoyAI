@@ -16,11 +16,11 @@ The Filter has exactly **two outcomes**:
 A weak match (the listed domain is only a sub-part of the sender, shared hosting, free-mail domain) does **not** stop an email. It counts as `not_detected`, so the agents decide.
 
 Rules that never change:
-- [ ] Only two outcomes: `phishing` or `not_detected`. There is no "soft" result.
-- [ ] The Filter only shortcuts toward "Phishing". `not_detected` is never "Legitimate".
-- [ ] No allowlist ever shortcuts toward "Legitimate".
-- [ ] The Filter never reads the email body, links or attachments. Its only input is `sender_domain` (immune to prompt injection).
-- [ ] No data from the email is sent to any external service (NFR 4.4.1).
+- [x] Only two outcomes: `phishing` or `not_detected`. There is no "soft" result. (09.12: `Decision` type in `schemas.py`; `check()` sets only these two)
+- [x] The Filter only shortcuts toward "Phishing". `not_detected` is never "Legitimate". (09.12: the template refuses anything but a phishing result, `test_template.py`)
+- [x] No allowlist ever shortcuts toward "Legitimate". (09.12: `SHARED_HOSTING` / `FREE_MAIL` give `not_detected`, the email still goes to the agents)
+- [x] The Filter never reads the email body, links or attachments. Its only input is `sender_domain` (immune to prompt injection). (09.12: `ParsedEmail` has only this field; injection text is refused, Stage 6)
+- [x] No data from the email is sent to any external service (NFR 4.4.1). (09.12: code-reading test, only `offline/update.py` may use the network)
 
 ## 2. Decisions already made
 
@@ -29,11 +29,12 @@ Rules that never change:
 - Stack: Python, SQLite, `tldextract`, `requests`, `pytest` (all free / open source).
 - (20.11) Source: **only the Phishing.Database domain list** (MIT, file `phishing-domains-ACTIVE.txt`, downloaded from the project's official GitHub repo). OpenPhish, URLhaus and PhishTank are not used.
 - (26.11) **No analyst path.** The Phishing.Database list is the only source of the blacklist. Stage 6 is removed.
+- (09.12) **Stage 7 (measurement) removed.** Stage 6 is enough for the Filter part of the report.
 - (09.12) **New Stage 6: sample domain lists.** The removed analyst stage is replaced by a test of the Filter with sample sender domains, as if the Parser had returned them (see Stage 6).
 - (20.11) The Parser gives the Filter the **domain the email was sent from** (`sender_domain`), not the full sender address.
 - (20.11) The Filter has only two outcomes: phishing detected, or not detected (then the agents run).
 - (20.11) The Filter checks **only the sender domain**. Links and file hashes are not checked by the Filter (the agents still receive them from the Parser).
-- (20.11) Phishing.Database lists domains of phishing *websites*. We compare the sender domain to that list. Expect a low hit rate (many phishing emails come from other domains), so the saving may be small. Stage 7 measures it.
+- (20.11) Phishing.Database lists domains of phishing *websites*. We compare the sender domain to that list. Expect a low hit rate (many phishing emails come from other domains), so the saving may be small. (09.12) Not measured: Stage 7 was removed; stated as a limitation in the report.
 - (20.11) The update job runs **at system startup**, not on a background schedule. If the last successful update is older than 12 hours: download, insert/refresh, delete expired. Otherwise skip the download. If the download fails, continue with the old data (never block startup) and report the last update date as a limitation. Then the Filter loads the active domains into memory.
 - Open (decide in Stage 5): if the system runs continuously for more than 12 hours, whether to check for an update again while running.
 
@@ -104,7 +105,7 @@ The Filter needs only one field from the Parser:
 - [x] Load active rows into in-memory dicts at startup (`Filter.from_db` in `phishfilter/filter.py`; dict domain -> set of sources)
 - [x] `check(email) -> FilterResult`: normalize `sender_domain`, then look it up
 - [x] Rule: the result is `phishing` only if the sender domain is in the list exactly, or is a sub-domain of a listed domain (`mail.evil.com` when `evil.com` is listed). Anything else is `not_detected`
-- [x] The reverse is weak and ignored: sender `evil.com` when only `login.evil.com` is listed (`not_detected`). This is a tuning point, to be measured in Stage 7
+- [x] The reverse is weak and ignored: sender `evil.com` when only `login.evil.com` is listed (`not_detected`). This is a tuning point (not measured, Stage 7 removed 09.12)
 - [x] (21.11) The parent-domain search stops at the registered domain (offline `tldextract`), so a public suffix such as `co.il` in the list never matches
 - [x] `SHARED_HOSTING` list (`github.io`, `sites.google.com`, `blogspot.com`, `netlify.app`, `vercel.app`, `azurewebsites.net`)
 - [x] `FREE_MAIL` list (`gmail.com`, `outlook.com`, `hotmail.com`, `yahoo.com`, `icloud.com`). A sender domain in `SHARED_HOSTING` / `FREE_MAIL` never counts as a hit
@@ -133,34 +134,32 @@ Goal: check what the Filter returns for lists of sender domains, some on the bla
 - Observation: the real list contains exact sub-domains of free hosting services (`pages.dev`, `web.app`, `appspot.com`, `duckdns.org`). Only the exact listed sub-domain matches, not the whole service. Adding them to `SHARED_HOSTING` is an open decision for Alon
 - **Done when:** Part A passes and Part B shows no unexpected result on the real list — **done 09.12**
 
-### Stage 7 — Measurement
-- Open (09.12): whether this stage is still done, or Stage 6 is enough for the Filter part of the report. Alon decides.
-- [ ] Take a snapshot of the lists dated **before** the emails in the test set (avoids data leakage)
-- [ ] Run the system with and without the Filter on the same test set
-- [ ] Also measure how many phishing emails in the test set are stopped by sender domain alone (expected to be low)
-- [ ] Record: % of emails stopped, LLM calls saved, latency p50 / p95, precision / recall / false-positive rate
-- [ ] Fill the comparison table for the report
+### Stage 7 — Measurement (removed 09.12)
+- Removed by Alon's decision: the Stage 6 sample-list test is enough for the Filter part of the report. No measurement on real emails with and without the Filter.
+- Known limitation for the report: the hit rate of the Filter on real phishing emails is not measured (expected to be low, see section 2).
 
 ## 5. Safe download rules (apply in Stage 3)
 
+(09.12) Checked against `offline/update.py` and `tests/test_update.py`: all rules below are done and tested, except the optional last one.
+
 Principle: the feed is untrusted data. Read it as text; never open or visit any URL in it.
 
-- [ ] HTTPS only, certificate verification on (never disable it), request timeout set
-- [ ] Maximum download size enforced
-- [ ] Do not follow redirects to a different host
-- [ ] Download to a temporary file first; touch the database only after validation passes
-- [ ] Validate every line: it must be a valid host name (`normalize_domain` returns a value), sane length, no control characters; drop bad lines
-- [ ] Sanity check: if the feed is empty or much smaller than the previous run, ignore it and keep the old data
-- [ ] Verify checksums where the source provides them (Phishing.Database publishes them on GitHub)
-- [ ] Parameterized SQL only
-- [ ] Do not update more often than every 6-12 hours (be gentle with the free host)
-- [ ] Never log feed URLs as clickable links
-- [ ] Optional later: very popular domains (e.g. from the Tranco top list) never count as a hit (the email goes to the agents), to protect against feed mistakes
+- [x] HTTPS only, certificate verification on (never disable it), request timeout set
+- [x] Maximum download size enforced (50 MB)
+- [x] Do not follow redirects to a different host
+- [x] Download to a temporary file first; touch the database only after validation passes
+- [x] Validate every line: it must be a valid host name (`normalize_domain` returns a value), sane length, no control characters; drop bad lines
+- [x] Sanity check: if the feed is empty or much smaller than the previous run, ignore it and keep the old data
+- [x] Verify checksums where the source provides them (Phishing.Database publishes them on GitHub)
+- [x] Parameterized SQL only
+- [x] Do not update more often than every 6-12 hours (be gentle with the free host) (12-hour rule; `--force` is for manual runs only)
+- [x] Never log feed URLs as clickable links (the update job prints counts only; `try_filter` prints domains defanged)
+- [ ] (09.12: not done, optional; no false positive seen in Stage 6) Optional later: very popular domains (e.g. from the Tranco top list) never count as a hit (the email goes to the agents), to protect against feed mistakes
 
 ## 6. Final checklist (project level)
 
-- [ ] All stage tests pass
-- [ ] Filter never classifies anything as Legitimate
+- [ ] All stage tests pass (09.12: 179 pass; Stage 5 end-to-end test still waits for Daniel's Parser)
+- [x] Filter never classifies anything as Legitimate
 - [ ] Short path is documented for the supervisor and added to the change table in the initiation document
-- [ ] Measurement table is filled
-- [ ] Report states clearly that the lists are an external source and what our contribution is (pipeline, hit rules, measurement), and that the Filter checks the sender domain only
+- [x] Stage 6 results are recorded (Stage 7 measurement removed 09.12)
+- [ ] Report states clearly that the lists are an external source and what our contribution is (pipeline, hit rules, security, Stage 6 tests), and that the Filter checks the sender domain only

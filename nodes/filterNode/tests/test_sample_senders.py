@@ -32,7 +32,13 @@ FILTER = Filter([(d, "phishing_database") for d in read_blacklist()],
 ROWS = read_senders()
 
 
-@pytest.mark.parametrize("row", ROWS, ids=[row["case"] for row in ROWS])
+def case_name(row):
+    """Name shown by pytest: input -> expected (case)."""
+    sender = row["sender_domain"] or "(empty)"
+    return f'{sender} -> {row["expected"]} ({row["case"]})'
+
+
+@pytest.mark.parametrize("row", ROWS, ids=[case_name(row) for row in ROWS])
 def test_sample_sender(row):
     result = FILTER.check(ParsedEmail(sender_domain=row["sender_domain"]))
     assert result.decision == row["expected"]
