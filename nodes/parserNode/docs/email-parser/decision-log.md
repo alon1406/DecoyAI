@@ -1,6 +1,6 @@
 # Email Parser v1: Decision Log
 
-**Updated:** 2026-12-02 · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Plan:** [implementation-plan.md](implementation-plan.md)
+**Updated:** 2026-12-09 · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Plan:** [implementation-plan.md](implementation-plan.md)
 
 **Status labels**
 - **Ready:** can be implemented as written.
@@ -63,7 +63,7 @@
 | D19 | Bytes above 0x7F in headers: UTF-8 if valid, otherwise byte-for-byte Latin-1, plus `header_bytes_not_utf8` | Ready | Inc 1 | **Addition.** E2: 27 headers with valid UTF-8, 1 without |
 | D20 | `value` = the parser's own unfold, RFC 2047 decode and trim, **not** the library's string form | Ready (validated by E1 and E2) | Inc 1 | **Change.** E2: over 431 encoded headers the rule never failed. The library string differs in 239 cases; for 34 address headers it re-formats the text (it drops quotes and angle brackets). E1: unfolding keeps the continuation tab |
 | D21 | Transfer decoding first, then charset decoding. `transfer_status` mapped from library defects (contract §4.3) | Ready (validated by E3) | Inc 3 (base64), Inc 4 (failure paths) | **Addition:** status table. E3: invalid-length base64 comes back **undecoded**, so it must count as `failed`. E2: 7 parts with invalid base64 characters, 1 with a padding defect, 1 unknown transfer-encoding value (`8bit+`) |
-| D22 | Charset candidate order, allowlist, alias table and fallbacks; `charset_source` added (contract §4.2) | Ready; allowlist contents: Validate (E6) | Inc 1 (core), Inc 2 (`<meta>`) | **Addition:** `charset_source`; an allowlist of real charsets (E6: `unicode_escape` and `utf-7` would rewrite text); the last resort is windows-1252 with `partial`. E2 outcomes for 2,682 text parts: 2,622 decode with the declared or default charset, 15 need the UTF-8 fallback, **45 need the windows-1252 last resort** (see D31) |
+| D22 | Charset candidate order, allowlist, alias table and fallbacks; `charset_source` added (contract §4.2) | Ready; allowlist written (E6, contract §4.2.1); **implemented in Inc 1** | Inc 1 (core), Inc 2 (`<meta>`) | **Addition:** `charset_source`; an allowlist of real charsets (E6: `unicode_escape` and `utf-7` would rewrite text); the last resort is windows-1252 with `partial`. E2 outcomes for 2,682 text parts: 2,622 decode with the declared or default charset, 15 need the UTF-8 fallback, **45 need the windows-1252 last resort** (see D31) |
 | D23 | MIME charset wins over HTML `<meta>`; a conflict is recorded as info. `<meta>` is used when the MIME label is missing or unusable | Ready | Inc 2 | No change. E2: 63 conflicts; 26 HTML parts declare their charset only in `<meta>` |
 | D24 | Date with `-0000`: keep the clock time, set `utc_offset: null`; never convert to UTC | Ready | Inc 1 | No change. E2: 144 such dates |
 
@@ -82,11 +82,28 @@
 |---|---|---|---|---|
 | D29 | Limit semantics (where each applies and what the caller gets); provisional values | Semantics: Ready. Values: Validate (E7) | Inc 1 (input limit), Inc 4 (the rest) | **Change:** a single message-wide `max_links` instead of per-part limits. Values in the plan, §5 |
 
-### Open item for team confirmation
+### Confirmed by the team
 
 | ID | Decision | Status | Needed by | Notes |
 |---|---|---|---|---|
-| D31 | Treat a windows-1252 last-resort decode as `partial` | Recommended; **confirm** | Inc 1 | With this rule, 45 text parts in the dataset (mostly older mail with undeclared or wrong charsets) make their messages `partial`. The alternative, `complete` plus a warning, hides that characters may be wrong |
+| D31 | Treat a windows-1252 last-resort decode as `partial` | **Approved 2026-12-09; implemented in Inc 1** | Inc 1 | With this rule, 45 text parts in the dataset (mostly older mail with undeclared or wrong charsets) make their messages `partial`. The result keeps the recovered text and records `charset_used: windows-1252` and `charset_source: fallback_windows_1252`. The overall result is `partial`, because the decoding operation is required. A part that **declares** `windows-1252` and decodes strictly is `complete` (`declared`). Tests: `tests/test_decoding.py`, the `test_d31_*` cases |
+
+### Decisions made during Increment 1 (2026-12-09)
+
+These fill points the contract left open. They are additive: no field changes shape. Contract §7 lists the text changes.
+
+| ID | Decision | Status | Why |
+|---|---|---|---|
+| D39 | `in_reply_to` / `references`: every `<…>` token in order. Empty header → `[]`, `complete`; non-empty with no token → `failed` + `header_unparseable` | Implemented | The contract said only "in order of appearance". Old mail often adds text such as `(message from …)` around the ID; it is ignored here and stays in `headers[]` |
+| D40 | Address fields: a library defect (other than an obsolete-syntax note) → `partial`; an exception → `failed`; `<>` → `[]`, `complete`. An encoded-word refused by the allowlist also makes the field `partial` | Implemented | Checked on 2026-12-09: the library decodes `=?unicode_escape?q?…?=` in a display name **with no defect**, so the allowlist alone does not protect display names. It also returns `<>` as an address with a defect, and gives defects rather than exceptions for malformed lists |
+| D41 | Charset issues are recorded on the way to the winning candidate: `charset_unrecognized` for a label that does not resolve, `charset_mismatch` for a resolved label that fails, and also `charset_mismatch` when no label is declared and the `us-ascii` default fails | Implemented | The contract table named the issue only for the UTF-8 row. With this rule a caller can see *why* the last resort ran |
+| D42 | New issue code `header_encoded_word_undecodable` (warning): an encoded-word in a recognized charset whose payload or bytes do not decode is kept as written | Implemented | The contract had a code for unknown charsets only. Reusing it would misname the problem |
+
+### Open for Increment 3
+
+| ID | Question | Found | Options |
+|---|---|---|---|
+| D43 | How to record `message/*` parts other than `rfc822`/`global` (`delivery-status`, `partial`, `external-body`) | 2026-12-09, Increment 1 edge-case test. The library parses these bodies as nested headers, so their exact bytes are not available as a payload. Increment 1 crashed on them (`parse_failed`); now they are `attachment`/`other_type` with `transfer_status: skipped`, `size: null` and a temporary `not_yet_implemented` issue | (a) widen role rule 1 to every `message/*` type the library descends into (`attached_message`, scope skip); (b) keep them as attachments and accept `size`/`sha256` as `null` with a permanent info issue. `message/delivery-status` occurs inside bounce messages (`multipart/report`), so it matters from Increment 2 on |
 
 ### Deferred (all additive to v1)
 
@@ -154,8 +171,8 @@ All were run read-only on 2026-12-02 with Python 3.12.3 (`email`, `policy.defaul
 | E3 | Base64 and quoted-printable failure modes | **Done** | **Base64:** each defect type maps to one status (contract §4.3); invalid length returns undecoded input. **QP:** malformed input reports nothing. **Unknown transfer encoding:** passed through |
 | E4 | Pin `text_from_html` output | Before Inc 2 | Golden texts for 10 HTML parts: `phishing_0001` plus one per hiding technique (`html_hidden_css`, `hidden_div`, `tiny_font`, `white_on_white`, `html_comment`, `img_alt`, `zero_width`) and two real newsletters with tables and Outlook conditional comments |
 | E5 | Pin the plain-text link rule | Partly done | Frequencies measured (D15). Still to do: a 25-row boundary test table (in the plan, §4, Increment 2) |
-| E6 | Which codec labels must be refused | Motivation done; list before Inc 1 | Python accepts `unicode_escape`, `raw_unicode_escape`, `utf-7` and `idna` as decoders, and they rewrite text. Still to do: write the allowlist (IANA and WHATWG charsets that Python supports) |
+| E6 | Which codec labels must be refused | **Done** (2026-12-09) | Python accepts `unicode_escape`, `raw_unicode_escape`, `utf-7` and `idna` as decoders, and they rewrite text. The allowlist has 45 canonical charsets, from IANA and WHATWG, that Python supports, with their aliases (contract §4.2.1). Tests check that every entry is a Python text encoding, that each alias resolves to exactly one name, that 27 non-charset labels are refused, and that the contract table equals the code table. Not yet re-measured: the D22 outcome counts over the dataset under this exact list (Inc 4 smoke test) |
 | E7 | Timing at the limits | Before Inc 4 | Parse time for worst-case fixtures at `max_input_bytes` (many parts, many headers, deep nesting at `max_mime_depth`, many links) on the project machine. It decides whether D37 is needed |
 | E8 | Classify the library's structural defects | Before Inc 4 | Fixtures for missing start and close boundaries, missing header/body separator, and multipart invariant violations; record which ones lose content |
 
-The measurement scripts live outside the repository (session scratchpad). They will be re-created as `tools/measure_dataset.py` in Increment 4, so the numbers can be reproduced.
+The original measurement scripts lived in a session scratchpad and are gone. They will be re-created as `tools/measure_dataset.py` in Increment 4, so the numbers can be reproduced.

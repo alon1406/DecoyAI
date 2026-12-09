@@ -1,11 +1,11 @@
 # NormalizedEmail v1: Output Contract
 
-**Status:** v1 contract, finalized draft for implementation · **Updated:** 2026-12-02
+**Status:** v1 contract, in implementation (Increment 1 done) · **Updated:** 2026-12-09
 **Companion documents:**
 - [decision-log.md](decision-log.md): why each rule is what it is, and the evidence behind it.
 - [implementation-plan.md](implementation-plan.md): how it gets built. It includes the `legit_0001.eml` target output.
 
-This file replaces the earlier draft of the same name. §6 lists what changed.
+This file replaces the earlier draft of the same name. §6 lists what changed from that draft; §7 lists what Increment 1 made precise.
 
 ---
 
@@ -112,7 +112,7 @@ Each field is `null` when its header is absent. A field expected once (all of th
 | `subject` | `{value, header_index, status}` | derived | `value` = that header's `value` (§3.3) |
 | `date` | `{value, utc_offset, header_index, status}` | derived | `value` is the clock time as written, as `"YYYY-MM-DDTHH:MM:SS"`, never converted to UTC. `utc_offset` is `"+HH:MM"`, or `null` for `-0000` (zone unknown). If unparseable, `value` and `utc_offset` are `null` and `status` is `failed` |
 | `message_id` | `{value, header_index, status}` | copied | Trimmed header text |
-| `in_reply_to`, `references` | `{ids[], header_index, status}` | derived | Message IDs in order of appearance |
+| `in_reply_to`, `references` | `{ids[], header_index, status}` | derived | Every `<…>` token, in order of appearance (D39). An empty header gives `[]`; a non-empty header with no token gives `status: failed` plus `header_unparseable`. Text around the tokens stays only in `email.headers` |
 | `from`, `sender`, `reply_to`, `to`, `cc`, `bcc`, `return_path` | `{addresses[], header_index, status}` | derived | See address rules below |
 
 **Address rules**
@@ -120,7 +120,10 @@ Each field is `null` when its header is absent. A field expected once (all of th
 - Addresses are parsed from the unfolded source text by the library's address parser, inside a guard.
 - Group syntax is flattened into its members.
 - `Return-Path: <>` gives `addresses: []` with `status: complete`.
-- If the list can't be fully parsed, `status` is `partial` or `failed`; the original text stays in `email.headers`.
+- If the list can't be fully parsed, `status` is `partial` or `failed`; the original text stays in `email.headers` (D40):
+  - the library reports a defect (other than an obsolete-syntax note): `partial` plus `header_unparseable` (warning);
+  - the library raises an exception: `addresses: []`, `failed` plus `header_unparseable` (error).
+- The library decodes encoded-words in display names itself, in any charset Python knows. So if the header contains an encoded-word that the `value` rule (§3.3) leaves as written, the field is `partial` plus `header_unparseable`: its display name may be wrong.
 
 ### 3.3 `email.headers[]` (same shape in `parts[].headers`)
 
@@ -141,7 +144,10 @@ Each field is `null` when its header is absent. A field expected once (all of th
 
 **`value` rules** (the parser's own rule, not the library's string form):
 1. Unfold: remove each line break that is followed by a space or tab, keeping that space or tab.
-2. Decode RFC 2047 encoded-words. An encoded-word whose charset is not recognized is left as written, and a `header_encoded_word_unknown_charset` issue is recorded.
+2. Decode RFC 2047 encoded-words (`Q` and `B`). The charset goes through the allowlist (§4.2.1), after removing an RFC 2231 language suffix (`utf-8*en`). Whitespace between two adjacent decoded words is removed. A word is left as written, with an issue, when:
+   - its charset is not recognized: `header_encoded_word_unknown_charset`;
+   - its payload or its bytes cannot be decoded in a recognized charset: `header_encoded_word_undecodable` (D42).
+   Each code is recorded at most once per header field.
 3. Trim leading and trailing spaces and tabs.
 
 For example, the `legit_0001` `Received` header folded with `\n\t` keeps the tab: `…[95.216.194.37])\tby mx-eu-03…`. `Reply-To: <dev@httpd.apache.org>` keeps its angle brackets.
@@ -228,7 +234,7 @@ There is one entry per part with `role` `attachment` or `attached_message`, in p
 |---|---|
 | `input` | `input_too_large` |
 | `parse` | `parse_failed`, `mime_defect` |
-| `headers` | `headers_truncated`, `header_bytes_not_utf8`, `header_encoded_word_unknown_charset` |
+| `headers` | `headers_truncated`, `header_bytes_not_utf8`, `header_encoded_word_unknown_charset`, `header_encoded_word_undecodable` |
 | `message` | `duplicate_header`, `header_unparseable` |
 | `parts` | `mime_depth_exceeded`, `parts_truncated`, `attached_message_not_normalized` |
 | `decode` (transfer) | `transfer_decoding_failed`, `transfer_decoding_incomplete`, `transfer_decoding_irregular`, `transfer_encoding_unknown` |
@@ -263,7 +269,7 @@ The content type is always recorded as declared; the role never changes it.
 
 ### 4.2 Character decoding (after transfer decoding)
 
-1. **Resolve labels.** Trim the label, remove quotes and lowercase it. Map it through a small alias table (for example `iso-8859-8-i` → `iso-8859-8`, `utf8` → `utf-8`). Accept the result only if it is in the **charset allowlist**: real character sets only. Labels such as `unicode_escape`, `raw_unicode_escape`, `idna`, `utf-7` and other non-charset codecs are treated as unrecognized (decision log, E6).
+1. **Resolve labels.** Trim the label, remove quotes and lowercase it. Map it through the alias table (for example `iso-8859-8-i` → `iso-8859-8`, `utf8` → `utf-8`). Accept the result only if it is in the **charset allowlist** (§4.2.1): real character sets only. Labels such as `unicode_escape`, `raw_unicode_escape`, `idna`, `utf-7` and other non-charset codecs are treated as unrecognized (decision log, E6). The same rule applies to the charsets of RFC 2047 encoded-words in headers (§3.3).
 2. **Build the candidate order:**
    1. the resolved MIME label;
    2. for HTML only, a `<meta>` charset found in the first 1024 bytes;
@@ -278,9 +284,78 @@ The content type is always recorded as declared; the role never changes it.
    | RFC 2045 default | `default` | `complete` | — |
    | UTF-8 | `fallback_utf8` | `complete` | Warning: `charset_unrecognized` if the MIME label was unknown, `charset_mismatch` if it was known but failed |
 
-4. **If every candidate fails,** decode as windows-1252, mapping its five undefined bytes the same way Latin-1 does, so it never fails. Then `charset_source: fallback_windows_1252`, `status: partial`, and a `charset_guessed` warning.
+   **Issues on the way** (decision log D41). They are recorded whichever candidate finally wins, including the last resort:
+   - a declared label that does not resolve: `charset_unrecognized`;
+   - a declared label that resolves but fails: `charset_mismatch`;
+   - no declared label, and the `us-ascii` default fails: `charset_mismatch`.
+4. **If every candidate fails,** decode as windows-1252, mapping its five undefined bytes (0x81, 0x8D, 0x8F, 0x90, 0x9D) the same way Latin-1 does, so it never fails. Then `charset_source: fallback_windows_1252`, `status: partial`, and a `charset_guessed` warning (D31, approved 2026-12-09).
+   - Because the text operation is `partial`, the overall result is `partial` too (§4.6).
+   - A part that **declares** `windows-1252` and decodes strictly is `declared` and `complete`. If it contains one of the five undefined bytes, strict decoding fails, and so does UTF-8; the last resort then applies (`partial`, with `charset_mismatch` and `charset_guessed`).
 5. **If the MIME label is usable and a `<meta>` label differs,** use the MIME label and record `charset_conflict_html_meta` (info).
 6. **Size limit:** only the first `max_*_text_bytes` decoded bytes are charset-decoded. An incomplete multi-byte character at the cut is dropped. `status` is `truncated`, with a `text_truncated` or `attachment_text_truncated` issue.
+
+### 4.2.1 Charset allowlist and aliases (decision log E6)
+
+A label resolves only if, after trimming, removing quotes and lowercasing, it is a canonical name or one of its aliases below. The canonical name is what `charset_used` reports; the Python codec is what decodes. The table is the code's table (`charsets.py`); a test keeps them equal.
+
+**How the list was chosen:**
+- **Included:** character sets registered with IANA or defined by the WHATWG Encoding Standard that Python implements. Aliases come from the WHATWG and IANA label lists.
+- **Superset decoders:** where WHATWG decodes a label with a superset, the same superset is used: `shift_jis` → `cp932`, `euc-kr` → `cp949`, `big5` → `big5hkscs`, and `gb2312` is an alias of `gbk`.
+- **Kept strict, unlike WHATWG:** `us-ascii` and `iso-8859-1` are **not** folded into windows-1252. A failing `us-ascii` default is informative, and `phishing_0001` reports `iso-8859-1` (§5.2). Note that `iso-8859-1` defines all 256 bytes, so it never fails.
+- **Refused** (not listed, so they resolve to nothing):
+  - codecs that are not character sets or that rewrite text: `utf-7`, `unicode_escape`, `raw_unicode_escape`, `idna`, `punycode`, `rot13`, `base64`, `hex`, `zlib`, `quopri`, `uu`, `bz2`, `charmap`, `undefined`;
+  - Windows-only codecs: `mbcs`, `oem`;
+  - BOM-stripping variants: `utf-8-sig`;
+  - encodings WHATWG maps to "replacement": `iso-2022-kr`, `iso-2022-cn`, `hz`;
+  - placeholder labels such as `unknown-8bit`, `x-unknown`, `default`.
+
+| Canonical name | Python codec | Aliases |
+|---|---|---|
+| `utf-8` | `utf_8` | `utf8`, `unicode-1-1-utf-8`, `unicode11utf8`, `unicode20utf8`, `x-unicode20utf8` |
+| `utf-16` | `utf_16` | `utf16` |
+| `utf-16le` | `utf_16_le` | `utf16le` |
+| `utf-16be` | `utf_16_be` | `utf16be` |
+| `utf-32` | `utf_32` | `utf32` |
+| `utf-32le` | `utf_32_le` | `utf32le` |
+| `utf-32be` | `utf_32_be` | `utf32be` |
+| `us-ascii` | `ascii` | `ascii`, `us_ascii`, `us`, `ansi_x3.4-1968`, `ansi_x3.4-1986`, `iso-ir-6`, `iso_646.irv:1991`, `iso646-us`, `ibm367`, `cp367`, `csascii` |
+| `iso-8859-1` | `latin_1` | `latin1`, `latin-1`, `l1`, `iso8859-1`, `iso88591`, `iso_8859-1`, `iso8859_1`, `iso_8859-1:1987`, `iso-ir-100`, `ibm819`, `cp819`, `csisolatin1` |
+| `iso-8859-2` | `iso8859_2` | `latin2`, `l2`, `iso8859-2`, `iso88592`, `iso_8859-2`, `iso8859_2`, `iso_8859-2:1987`, `iso-ir-101`, `csisolatin2` |
+| `iso-8859-3` | `iso8859_3` | `latin3`, `l3`, `iso8859-3`, `iso88593`, `iso_8859-3`, `iso8859_3`, `iso_8859-3:1988`, `iso-ir-109`, `csisolatin3` |
+| `iso-8859-4` | `iso8859_4` | `latin4`, `l4`, `iso8859-4`, `iso88594`, `iso_8859-4`, `iso8859_4`, `iso_8859-4:1988`, `iso-ir-110`, `csisolatin4` |
+| `iso-8859-5` | `iso8859_5` | `cyrillic`, `iso8859-5`, `iso88595`, `iso_8859-5`, `iso8859_5`, `iso_8859-5:1988`, `iso-ir-144`, `csisolatincyrillic` |
+| `iso-8859-6` | `iso8859_6` | `arabic`, `iso8859-6`, `iso88596`, `iso_8859-6`, `iso8859_6`, `iso_8859-6:1987`, `iso-ir-127`, `iso-8859-6-e`, `iso-8859-6-i`, `asmo-708`, `ecma-114`, `csisolatinarabic` |
+| `iso-8859-7` | `iso8859_7` | `greek`, `greek8`, `iso8859-7`, `iso88597`, `iso_8859-7`, `iso8859_7`, `iso_8859-7:1987`, `iso-ir-126`, `elot_928`, `ecma-118`, `sun_eu_greek`, `csisolatingreek` |
+| `iso-8859-8` | `iso8859_8` | `hebrew`, `iso8859-8`, `iso88598`, `iso_8859-8`, `iso8859_8`, `iso_8859-8:1988`, `iso-ir-138`, `iso-8859-8-e`, `iso-8859-8-i`, `csiso88598e`, `csiso88598i`, `csisolatinhebrew`, `logical`, `visual` |
+| `iso-8859-9` | `iso8859_9` | `latin5`, `l5`, `iso8859-9`, `iso88599`, `iso_8859-9`, `iso8859_9`, `iso_8859-9:1989`, `iso-ir-148`, `csisolatin5` |
+| `iso-8859-10` | `iso8859_10` | `latin6`, `l6`, `iso8859-10`, `iso885910`, `iso_8859-10`, `iso8859_10`, `iso-ir-157`, `csisolatin6` |
+| `iso-8859-11` | `iso8859_11` | `iso8859-11`, `iso885911`, `iso_8859-11`, `iso8859_11` |
+| `iso-8859-13` | `iso8859_13` | `latin7`, `l7`, `iso8859-13`, `iso885913`, `iso_8859-13`, `iso8859_13` |
+| `iso-8859-14` | `iso8859_14` | `latin8`, `l8`, `iso8859-14`, `iso885914`, `iso_8859-14`, `iso8859_14` |
+| `iso-8859-15` | `iso8859_15` | `latin9`, `l9`, `iso8859-15`, `iso885915`, `iso_8859-15`, `iso8859_15`, `csisolatin9` |
+| `iso-8859-16` | `iso8859_16` | `latin10`, `l10`, `iso8859-16`, `iso885916`, `iso_8859-16`, `iso8859_16` |
+| `windows-874` | `cp874` | `cp874`, `dos-874`, `tis-620` |
+| `windows-1250` | `cp1250` | `cp1250`, `x-cp1250` |
+| `windows-1251` | `cp1251` | `cp1251`, `x-cp1251` |
+| `windows-1252` | `cp1252` | `cp1252`, `x-cp1252` |
+| `windows-1253` | `cp1253` | `cp1253`, `x-cp1253` |
+| `windows-1254` | `cp1254` | `cp1254`, `x-cp1254` |
+| `windows-1255` | `cp1255` | `cp1255`, `x-cp1255` |
+| `windows-1256` | `cp1256` | `cp1256`, `x-cp1256` |
+| `windows-1257` | `cp1257` | `cp1257`, `x-cp1257` |
+| `windows-1258` | `cp1258` | `cp1258`, `x-cp1258` |
+| `koi8-r` | `koi8_r` | `koi8`, `koi`, `koi8_r`, `cskoi8r` |
+| `koi8-u` | `koi8_u` | `koi8_u`, `koi8-ru` |
+| `ibm866` | `cp866` | `cp866`, `866`, `csibm866` |
+| `macintosh` | `mac_roman` | `mac`, `x-mac-roman`, `csmacintosh` |
+| `x-mac-cyrillic` | `mac_cyrillic` | `x-mac-ukrainian` |
+| `gbk` | `gbk` | `gb2312`, `gb_2312`, `gb_2312-80`, `csgb2312`, `csiso58gb231280`, `iso-ir-58`, `chinese`, `x-gbk`, `cp936`, `windows-936`, `euc-cn` |
+| `gb18030` | `gb18030` | — |
+| `big5` | `big5hkscs` | `big5-hkscs`, `big5hkscs`, `cn-big5`, `csbig5`, `x-x-big5` |
+| `euc-jp` | `euc_jp` | `eucjp`, `x-euc-jp`, `cseucpkdfmtjapanese` |
+| `iso-2022-jp` | `iso2022_jp` | `csiso2022jp` |
+| `shift_jis` | `cp932` | `shift-jis`, `sjis`, `x-sjis`, `ms_kanji`, `ms932`, `cp932`, `windows-31j`, `csshiftjis` |
+| `euc-kr` | `cp949` | `euckr`, `ks_c_5601-1987`, `ks_c_5601-1989`, `ksc5601`, `ksc_5601`, `iso-ir-149`, `korean`, `cp949`, `windows-949`, `cseuckr`, `csksc56011987` |
 
 ### 4.3 Transfer decoding status (from the library's defect notes; decision log E3)
 
@@ -536,3 +611,13 @@ The fixture is `phishing_0001.eml` with part 1.2 rewritten as `Content-Transfer-
 - The charset rule gains an allowlist and an explicit candidate order.
 - The transfer-decoding status table, the HTML text rules and the link rules are now defined.
 - Example values were corrected. The unfolded `Received` header keeps its tab, and the `phishing_0001` epilogue is `""`.
+
+## 7. Changes during Increment 1 (2026-12-09)
+
+All of these are additive or make an open point precise; no field changed shape.
+- **§3.2 message IDs (D39):** `in_reply_to` and `references` take every `<…>` token; a header with no token is `failed`.
+- **§3.2 addresses (D40):** when a field is `partial` or `failed`. The library decodes display names in any charset, so an encoded-word the parser refuses makes the field `partial`.
+- **§3.3 and §3.8 (D42):** new issue code `header_encoded_word_undecodable`, for an encoded-word in a recognized charset that does not decode.
+- **§4.2 (D41):** which charset issues are recorded on the way to the winning candidate.
+- **§4.2 (D31 approved):** the windows-1252 last resort is `partial`, and so is the overall result. A declared `windows-1252` that decodes is `complete`.
+- **§4.2.1 (E6):** the charset allowlist and alias table.
