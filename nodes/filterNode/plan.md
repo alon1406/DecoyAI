@@ -27,7 +27,9 @@ Rules that never change:
 - Built first on Alon's own computer, integrated into the main project later.
 - The Parser does not exist yet. Daniel builds it in parallel.
 - Stack: Python, SQLite, `tldextract`, `requests`, `pytest` (all free / open source).
-- (20.11) Source: **only the Phishing.Database domain list** (MIT, file `phishing-domains-ACTIVE.txt`, downloaded from the project's official GitHub repo) plus domains confirmed by an analyst. OpenPhish, URLhaus and PhishTank are not used.
+- (20.11) Source: **only the Phishing.Database domain list** (MIT, file `phishing-domains-ACTIVE.txt`, downloaded from the project's official GitHub repo). OpenPhish, URLhaus and PhishTank are not used.
+- (26.11) **No analyst path.** The Phishing.Database list is the only source of the blacklist. Stage 6 is removed.
+- (09.12) **New Stage 6: sample domain lists.** The removed analyst stage is replaced by a test of the Filter with sample sender domains, as if the Parser had returned them (see Stage 6).
 - (20.11) The Parser gives the Filter the **domain the email was sent from** (`sender_domain`), not the full sender address.
 - (20.11) The Filter has only two outcomes: phishing detected, or not detected (then the agents run).
 - (20.11) The Filter checks **only the sender domain**. Links and file hashes are not checked by the Filter (the agents still receive them from the Parser).
@@ -81,7 +83,7 @@ The Filter needs only one field from the Parser:
 - [x] Per-line validation and parsing (skip comments and bad lines)
 - [x] Normalize each line of the domain list with `normalize_domain` and store it. Skip lines that become empty
 - [x] Skip hosts that are in `SHARED_HOSTING` / `FREE_MAIL` (they would never count)
-- [x] Insert with refresh of `expires_at` when a record appears again; TTL 30 days (analyst records: 180)
+- [x] Insert with refresh of `expires_at` when a record appears again; TTL 30 days
 - [x] Remove expired records at the end of each run
 - [x] (20.11 change) One function runs a full update: download, insert/refresh, delete expired. It is called at system startup
 - [x] (20.11 change) Store the time of the last successful update in a small extra table (`feed_state(source, last_count, updated_at)`, also used for the sanity check), with `?` parameters only
@@ -113,20 +115,26 @@ The Filter needs only one field from the Parser:
 - **Done when:** all seven test cases pass and a lookup takes milliseconds — **done 21.11** (147 tests pass; under 1 ms per lookup with 361,000 domains)
 
 ### Stage 5 — Integration (after Daniel's Parser exists)
-- [ ] (20.11 change) At system startup: first run the update (if needed, see Stage 3), then create the Filter
-- [ ] `FILTER = Filter()` loaded once at system startup
-- [ ] Orchestrator: Parser -> Filter; on `phishing` return the template decision
-- [ ] `decision_from_template`: Hebrew explanation built from `findings` and `sources`
-- [ ] On `not_detected`, pass `filter_result` (what was checked + limitations) to the Verification agent and the Supervisor
-- [ ] End-to-end test: email from a listed sender domain is stopped; a normal email continues
+- [x] (20.11 change) At system startup: first run the update (if needed, see Stage 3), then create the Filter — **done 26.11**: `start_filter()` in `phishfilter/startup.py`; a failed update adds a limitation note
+- [ ] `FILTER = Filter()` loaded once at system startup (the Orchestrator calls `start_filter()` once and keeps the Filter; waits for the Orchestrator)
+- [ ] Orchestrator: Parser -> Filter; on `phishing` return the template decision (waits for Daniel's Parser)
+- [x] `decision_from_template`: Hebrew explanation built from `matched_domain` and `sources` — **done 26.11** (`phishfilter/template.py`; new field `FilterResult.matched_domain`)
+- [ ] On `not_detected`, pass `filter_result` (what was checked + limitations) to the Verification agent and the Supervisor (waits for the agents)
+- [ ] End-to-end test: email from a listed sender domain is stopped; a normal email continues (waits for Daniel's Parser; a hand-made `ParsedEmail` version is in `tests/test_template.py`)
+- (26.11) Prep part done without the Parser: 159 tests pass. Explained in `docs/stage5-prep-explained-he.pdf`. Sample source name "analyst" in old tests replaced by "second_source".
 - **Done when:** both end-to-end cases behave correctly
 
-### Stage 6 — Analyst path
-- [ ] `add_from_analyst(email)`: add the sender domain with `source='analyst'`, TTL 180 days
-- [ ] Refuse to add a domain from `FREE_MAIL` / `SHARED_HOSTING` (it would never count anyway)
-- [ ] Test: an analyst-confirmed email is stopped on the next run
+### Stage 6 — Sample domain lists (09.12, replaces the analyst path removed 26.11)
+Goal: check what the Filter returns for lists of sender domains, some on the blacklist and some legitimate, as if the Parser had returned them. No change to the Filter code. Explained in `docs/stage6-domain-lists-explained-he.pdf`.
+- [x] Part A data: `tests/data/sample_blacklist.txt` (4 made-up domains) and `tests/data/sample_senders.csv` (19 cases: 7 `phishing`, 12 `not_detected`; columns `sender_domain,expected,case`). A new case is one new row, no code change
+- [x] Part A test: `tests/test_sample_senders.py` runs every row through the Filter, checks the decision and that a `phishing` row builds a template decision; checks the table has both outcomes
+- [x] Part B: `offline/try_filter.py` (`python -m offline.try_filter [--count N] [--seed S]`) picks random domains from the real DB, adds 5 `mail.` sub-domains of them and the well-known domains in `tests/data/legit_domains.txt` (24), prints a table with time per lookup. Domains are printed defanged (`evil[.]com`), never as links. Reads the DB only, no network
+- [x] (09.12) Results: 179 tests pass (20 new). Real run: 49 domains, 0 different from expected, no false positive on the well-known domains, about 0.01 ms per lookup (first lookup about 33 ms, while `tldextract` loads its suffix table)
+- Observation: the real list contains exact sub-domains of free hosting services (`pages.dev`, `web.app`, `appspot.com`, `duckdns.org`). Only the exact listed sub-domain matches, not the whole service. Adding them to `SHARED_HOSTING` is an open decision for Alon
+- **Done when:** Part A passes and Part B shows no unexpected result on the real list — **done 09.12**
 
 ### Stage 7 — Measurement
+- Open (09.12): whether this stage is still done, or Stage 6 is enough for the Filter part of the report. Alon decides.
 - [ ] Take a snapshot of the lists dated **before** the emails in the test set (avoids data leakage)
 - [ ] Run the system with and without the Filter on the same test set
 - [ ] Also measure how many phishing emails in the test set are stopped by sender domain alone (expected to be low)
@@ -155,4 +163,4 @@ Principle: the feed is untrusted data. Read it as text; never open or visit any 
 - [ ] Filter never classifies anything as Legitimate
 - [ ] Short path is documented for the supervisor and added to the change table in the initiation document
 - [ ] Measurement table is filled
-- [ ] Report states clearly that the lists are an external source and what our contribution is (pipeline, hit rules, analyst path, measurement), and that the Filter checks the sender domain only
+- [ ] Report states clearly that the lists are an external source and what our contribution is (pipeline, hit rules, measurement), and that the Filter checks the sender domain only
