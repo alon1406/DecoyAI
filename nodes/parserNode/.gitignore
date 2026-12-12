@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Raw dataset emails and metadata are fetched locally and never committed
+# (see tools/fetch_fixtures.py).
+/tests/fixtures/dataset/

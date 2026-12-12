@@ -1,0 +1,1204 @@
+{
+  "$defs": {
+    "Address": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "address": {
+          "title": "Address",
+          "type": "string"
+        }
+      },
+      "required": [
+        "display_name",
+        "address"
+      ],
+      "title": "Address",
+      "type": "object"
+    },
+    "AddressField": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "items": {
+            "$ref": "#/$defs/Address"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "header_index": {
+          "title": "Header Index",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "addresses",
+        "header_index",
+        "status"
+      ],
+      "title": "AddressField",
+      "type": "object"
+    },
+    "Attachment": {
+      "additionalProperties": false,
+      "properties": {
+        "part_id": {
+          "title": "Part Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "attachment",
+            "attached_message"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Filename"
+        },
+        "content_type": {
+          "title": "Content Type",
+          "type": "string"
+        },
+        "disposition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Disposition"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Size Bytes"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "decoded": {
+          "$ref": "#/$defs/TextResult"
+        },
+        "text_from_html": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HtmlText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/$defs/LinkStatus"
+        }
+      },
+      "required": [
+        "part_id",
+        "role",
+        "filename",
+        "content_type",
+        "disposition",
+        "size_bytes",
+        "sha256",
+        "decoded",
+        "text_from_html",
+        "links"
+      ],
+      "title": "Attachment",
+      "type": "object"
+    },
+    "Body": {
+      "additionalProperties": false,
+      "properties": {
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/BodyVariant"
+          },
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "title": "Body",
+      "type": "object"
+    },
+    "BodyVariant": {
+      "additionalProperties": false,
+      "properties": {
+        "part_id": {
+          "title": "Part Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "plain",
+            "html"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "alternative_group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alternative Group"
+        },
+        "decoded": {
+          "$ref": "#/$defs/TextResult"
+        },
+        "text_from_html": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HtmlText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/$defs/LinkStatus"
+        }
+      },
+      "required": [
+        "part_id",
+        "kind",
+        "alternative_group",
+        "decoded",
+        "text_from_html",
+        "links"
+      ],
+      "title": "BodyVariant",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "headers": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Headers",
+          "type": "string"
+        },
+        "mime": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Mime",
+          "type": "string"
+        }
+      },
+      "required": [
+        "headers",
+        "mime"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "DateField": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "utc_offset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Utc Offset"
+        },
+        "header_index": {
+          "title": "Header Index",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "utc_offset",
+        "header_index",
+        "status"
+      ],
+      "title": "DateField",
+      "type": "object"
+    },
+    "Email": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "$ref": "#/$defs/MessageFields"
+        },
+        "headers": {
+          "items": {
+            "$ref": "#/$defs/HeaderField"
+          },
+          "title": "Headers",
+          "type": "array"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/MimePart"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "body": {
+          "$ref": "#/$defs/Body"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/LinkOccurrence"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "attachments": {
+          "items": {
+            "$ref": "#/$defs/Attachment"
+          },
+          "title": "Attachments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "message",
+        "headers",
+        "parts",
+        "body",
+        "links",
+        "attachments"
+      ],
+      "title": "Email",
+      "type": "object"
+    },
+    "HeaderField": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source_value": {
+          "title": "Source Value",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "source_value",
+        "value"
+      ],
+      "title": "HeaderField",
+      "type": "object"
+    },
+    "HtmlText": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        }
+      },
+      "required": [
+        "status",
+        "text"
+      ],
+      "title": "HtmlText",
+      "type": "object"
+    },
+    "IdsField": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ids",
+          "type": "array"
+        },
+        "header_index": {
+          "title": "Header Index",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ids",
+        "header_index",
+        "status"
+      ],
+      "title": "IdsField",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "input_too_large",
+            "parse_failed",
+            "mime_defect",
+            "headers_truncated",
+            "header_bytes_not_utf8",
+            "header_encoded_word_unknown_charset",
+            "header_encoded_word_undecodable",
+            "duplicate_header",
+            "header_unparseable",
+            "mime_depth_exceeded",
+            "parts_truncated",
+            "attached_message_not_normalized",
+            "transfer_decoding_failed",
+            "transfer_decoding_incomplete",
+            "transfer_decoding_irregular",
+            "transfer_encoding_unknown",
+            "charset_unrecognized",
+            "charset_mismatch",
+            "charset_guessed",
+            "charset_conflict_html_meta",
+            "text_truncated",
+            "attachment_text_truncated",
+            "content_not_extracted",
+            "links_truncated",
+            "skipped_after_failure",
+            "not_yet_implemented"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "step": {
+          "enum": [
+            "input",
+            "parse",
+            "headers",
+            "message",
+            "parts",
+            "decode",
+            "html",
+            "links"
+          ],
+          "title": "Step",
+          "type": "string"
+        },
+        "part_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Part Id"
+        },
+        "header_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Header Index"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "step",
+        "part_id",
+        "header_index",
+        "message"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "LinkImage": {
+      "additionalProperties": false,
+      "properties": {
+        "alt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alt"
+        }
+      },
+      "required": [
+        "alt"
+      ],
+      "title": "LinkImage",
+      "type": "object"
+    },
+    "LinkOccurrence": {
+      "additionalProperties": false,
+      "properties": {
+        "part_id": {
+          "title": "Part Id",
+          "type": "string"
+        },
+        "found_in": {
+          "enum": [
+            "body",
+            "attachment"
+          ],
+          "title": "Found In",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "html_a_href",
+            "html_area_href",
+            "html_form_action",
+            "plain_text"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurrence_index": {
+          "title": "Occurrence Index",
+          "type": "integer"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/LinkImage"
+          },
+          "title": "Images",
+          "type": "array"
+        }
+      },
+      "required": [
+        "part_id",
+        "found_in",
+        "kind",
+        "occurrence_index",
+        "target",
+        "text",
+        "images"
+      ],
+      "title": "LinkOccurrence",
+      "type": "object"
+    },
+    "LinkStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Count"
+        }
+      },
+      "required": [
+        "status",
+        "count"
+      ],
+      "title": "LinkStatus",
+      "type": "object"
+    },
+    "MessageFields": {
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdsField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdsField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sender": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reply_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bcc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "subject",
+        "date",
+        "message_id",
+        "in_reply_to",
+        "references",
+        "from",
+        "sender",
+        "reply_to",
+        "to",
+        "cc",
+        "bcc",
+        "return_path"
+      ],
+      "title": "MessageFields",
+      "type": "object"
+    },
+    "MimePart": {
+      "additionalProperties": false,
+      "properties": {
+        "part_id": {
+          "title": "Part Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "content_type": {
+          "title": "Content Type",
+          "type": "string"
+        },
+        "content_type_source": {
+          "enum": [
+            "header",
+            "default"
+          ],
+          "title": "Content Type Source",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "transfer_encoding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transfer Encoding"
+        },
+        "disposition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Disposition"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Filename"
+        },
+        "content_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Id"
+        },
+        "role": {
+          "enum": [
+            "body",
+            "attachment",
+            "inline_resource",
+            "container",
+            "attached_message"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "role_reason": {
+          "enum": [
+            "message_rfc822",
+            "multipart",
+            "inside_attachment",
+            "disposition_attachment",
+            "related_resource",
+            "inline_text",
+            "other_type"
+          ],
+          "title": "Role Reason",
+          "type": "string"
+        },
+        "transfer_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "complete",
+                "partial",
+                "truncated",
+                "failed",
+                "skipped"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Transfer Status"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "headers": {
+          "items": {
+            "$ref": "#/$defs/HeaderField"
+          },
+          "title": "Headers",
+          "type": "array"
+        },
+        "preamble": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Preamble"
+        },
+        "epilogue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Epilogue"
+        }
+      },
+      "required": [
+        "part_id",
+        "parent_id",
+        "content_type",
+        "content_type_source",
+        "params",
+        "transfer_encoding",
+        "disposition",
+        "filename",
+        "content_id",
+        "role",
+        "role_reason",
+        "transfer_status",
+        "size",
+        "sha256",
+        "headers",
+        "preamble",
+        "epilogue"
+      ],
+      "title": "MimePart",
+      "type": "object"
+    },
+    "Size": {
+      "additionalProperties": false,
+      "properties": {
+        "encoded": {
+          "title": "Encoded",
+          "type": "integer"
+        },
+        "decoded": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decoded"
+        }
+      },
+      "required": [
+        "encoded",
+        "decoded"
+      ],
+      "title": "Size",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "TextField": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "header_index": {
+          "title": "Header Index",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "header_index",
+        "status"
+      ],
+      "title": "TextField",
+      "type": "object"
+    },
+    "TextResult": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "truncated",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "charset_declared": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Charset Declared"
+        },
+        "charset_used": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Charset Used"
+        },
+        "charset_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "declared",
+                "html_meta",
+                "default",
+                "fallback_utf8",
+                "fallback_windows_1252"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Charset Source"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        }
+      },
+      "required": [
+        "status",
+        "charset_declared",
+        "charset_used",
+        "charset_source",
+        "text"
+      ],
+      "title": "TextResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "email": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Email"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "status",
+    "source",
+    "coverage",
+    "email",
+    "issues"
+  ],
+  "title": "ParseResult",
+  "type": "object"
+}
