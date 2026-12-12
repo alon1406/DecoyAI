@@ -1,0 +1,22 @@
+From: "Account Security" <security@secure-account-verify.example>
+To: recipient@example.com
+Subject: Action required: your account will be suspended
+Date: Sat, 12 Dec 2026 09:15:00 +0000
+Message-ID: <20261212091500.sample-phish-0001@secure-account-verify.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Dear customer,
+
+We detected unusual activity on your account. To avoid suspension,
+you must confirm your identity within 24 hours.
+
+Open your banking app and confirm your details today.
+If you do not act now, your account will be locked.
+
+Account Security Team
+
+(Test sample for DecoyAI. Synthetic content. The sender domain is made up
+and uses the reserved ".example" ending, so it can never be a real site.
+The tests put it on the in-memory blacklist. No links on purpose.)
