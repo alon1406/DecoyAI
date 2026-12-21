@@ -122,7 +122,7 @@ The Filter needs only one field from the Parser:
 - [x] `decision_from_template`: Hebrew explanation built from `matched_domain` and `sources` — **done 26.11** (`phishfilter/template.py`; new field `FilterResult.matched_domain`)
 - [ ] On `not_detected`, pass `filter_result` (what was checked + limitations) to the Verification agent and the Supervisor (waits for the agents)
 - [ ] End-to-end test: email from a listed sender domain is stopped; a normal email continues (waits for Daniel's Parser; a hand-made `ParsedEmail` version is in `tests/test_template.py`)
-- (26.11) Prep part done without the Parser: 159 tests pass. Explained in `docs/stage5-prep-explained-he.pdf`. Sample source name "analyst" in old tests replaced by "second_source".
+- (26.11) Prep part done without the Parser: 159 tests pass. Explained in `docs/filter/stage5-prep-explained-he.pdf`. Sample source name "analyst" in old tests replaced by "second_source".
 - **Done when:** both end-to-end cases behave correctly
 
 ### Stage 6 — Sample domain lists (09.12, replaces the analyst path removed 26.11)

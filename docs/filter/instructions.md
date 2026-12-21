@@ -2,7 +2,7 @@
 
 Moved here from the root `CLAUDE.md` on 12.12.2026 so the root file can focus on the pipeline work.
 Nothing was removed: the text below is the original, unchanged.
-The Filter's own stage plan stays in `nodes/filterNode/plan.md`.
+The Filter's own stage plan stays in `docs/filter/plan.md`.
 
 Read this file when a task touches `nodes/filterNode/` or the Filter's behaviour.
 The root `CLAUDE.md` working agreement still applies.
@@ -16,7 +16,7 @@ The root `CLAUDE.md` working agreement still applies.
 - A match is `phishing` only if the sender domain is in the list exactly, or is a sub-domain of a listed domain. Weak matches (only a longer sub-domain is listed, shared hosting such as `github.io`, free mail such as `gmail.com`) count as `not_detected`.
 - The Filter only shortcuts toward Phishing. `not_detected` never means "Legitimate". No allowlist ever shortcuts to Legitimate.
 - Feed data is untrusted: download over HTTPS with certificate verification, size and time limits, validate every line, parameterized SQL, never visit a listed URL.
-- Full plan, stages and checkboxes: `nodes/filterNode/plan.md`. Work one stage at a time; a stage is done only when its tests pass.
+- Full plan, stages and checkboxes: `docs/filter/plan.md`. Work one stage at a time; a stage is done only when its tests pass.
 
 ## Decisions log (Filter, until 09.12)
 
@@ -43,8 +43,8 @@ The root `CLAUDE.md` working agreement still applies.
 
 ## How to run the Filter's tests (moved from the root file)
 
-- `nodes/filterNode/` — the Filter node (`phishfilter/` code, `tests/`, `offline/` update job, `data/` local DB, `plan.md`).
+- `nodes/filterNode/` — the Filter node (`phishfilter/` code, `tests/`, `offline/` update job, `data/` local DB). Its plan and PDFs are in `docs/filter/`.
 - Run tests: `cd nodes/filterNode`, activate `.venv`, `pip install -r requirements.txt`, `python -m pytest`.
-- Update `nodes/filterNode/plan.md` checkboxes when a Filter stage is finished.
+- Update `docs/filter/plan.md` checkboxes when a Filter stage is finished.
 - Filter tech stack: Python 3.10+ (project-wide now 3.12+), SQLite, `tldextract`, `requests`, `pytest` (all free / open source).
 - Filter git style (original): one branch per feature (e.g. `feature/filter-node`), small commits in Conventional Commits style (`feat(filter): ...`, `docs(filter): ...`, `test(filter): ...`), PR to `main` when a unit is complete. Never commit `.venv`, `data/*.db` or `.env`.

@@ -10,7 +10,7 @@ import pytest
 
 from decoyai.email_parser import charsets
 
-CONTRACT = Path(__file__).resolve().parent.parent / "docs" / "email-parser" / "normalized-email-v1.md"
+CONTRACT = Path(__file__).resolve().parents[3] / "docs" / "parser" / "normalized-email-v1.md"
 
 # Labels Python would decode with, but which are not character sets. They must never resolve.
 REFUSED = [
