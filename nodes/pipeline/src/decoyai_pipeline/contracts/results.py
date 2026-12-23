@@ -5,7 +5,7 @@ An invalid object cannot be created: Pydantic raises ValidationError.
 
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class Contract(BaseModel):
@@ -137,6 +137,13 @@ class FinalResult(Contract):
         if self.verdict not in _VERDICTS_OF_REASON.get(self.reason, ("suspicious",)):
             raise ValueError("this reason does not allow this verdict")
         return self
+
+
+class EmailRun(Contract):
+    """One finished run: the internal result and how long it took."""
+
+    final: FinalResult
+    duration_seconds: float = Field(ge=0)
 
 
 class UserOutput(Contract):
