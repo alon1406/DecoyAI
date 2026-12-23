@@ -1,34 +1,122 @@
-"""The nodes that end the graph and write the final result."""
+"""The last node of every path. The only one that writes `final`.
 
+The cases and their order are in architecture.md, section 7.
+"""
+
+import re
+
+from phishfilter.template import decision_from_template
+
+from decoyai_pipeline.adapters.agent_inputs import limitations_of
+from decoyai_pipeline.contracts.results import Failure, FinalResult, SupervisorDecision
 from decoyai_pipeline.contracts.state import State
 
+MAX_SENTENCES = 3
+MAX_WORDS = 60
 
-def processing_failure(state: State) -> dict:
-    messages = [issue.message for issue in state["parsed"].issues]
-    return {"final": {
-        "verdict": "suspicious",
-        "decided_by": "parser",
-        "explanation": ["The email could not be analyzed."] + messages,
-    }}
+# Fixed explanations: one per reason, and one per verdict of the Orchestrator.
+EXPLANATIONS = {
+    "parse_failed":
+        "The email could not be read, so it was not analyzed. Treat it with caution.",
+    "analysis_unavailable":
+        "The email could not be analyzed because of a technical problem. Treat it with caution.",
+    "agents_not_implemented":
+        "The email was not classified, because the analysis agents are not implemented yet.",
+    "orchestrator_failed":
+        "No decision was reached because of a technical problem. Treat the email with caution.",
+    "no_valid_decision":
+        "The analysis ended without a clear decision. Treat the email with caution.",
+    "insufficient_evidence":
+        "There was not enough evidence to decide if this email is safe. Treat it with caution.",
+    "conflicting_evidence":
+        "The evidence about this email is contradictory. Treat it with caution.",
+    "phishing":
+        "The analysis concluded that this email is phishing. "
+        "Do not open its links or attachments, and do not reply.",
+    "legitimate":
+        "The analysis concluded that this email is legitimate.",
+}
 
 
-def filter_stop(state: State) -> dict:
-    result = state["filter_result"]
-    return {"final": {
-        "verdict": "phishing",
-        "decided_by": "filter",
-        "explanation": result.findings,
-        "sources": result.sources,
-    }}
+def finalize(state: State) -> dict:
+    verdict, decided_by, reason, explanation, notes = _outcome(state)
+    return {"final": FinalResult(
+        email_id=state["email_id"],
+        verdict=verdict,
+        explanation=explanation,
+        decided_by=decided_by,
+        reason=reason,
+        limitations=[*limitations_of(state), *_agent_limitations(state), *notes],
+        failures=_failures(state),
+    )}
 
 
-def agents_pending(state: State) -> dict:
-    final = {
-        "verdict": "pending",
-        "decided_by": "none yet",
-    }
+def _outcome(state: State) -> tuple[str, str, str, str, list[str]]:
+    """(verdict, decided_by, reason, explanation, extra limitations)"""
+
+    def fixed(verdict: str, decided_by: str, reason: str) -> tuple[str, str, str, str, list[str]]:
+        return verdict, decided_by, reason, EXPLANATIONS[reason], []
+
+    if state["parsed"].status == "failed":
+        return fixed("suspicious", "parser", "parse_failed")
+
+    checked = state.get("filter_result")
+    if checked is not None and checked.decision == "phishing":
+        explanation = decision_from_template(checked).explanation
+        return "phishing", "filter", "filter_match", explanation, []
+
+    if state["verification_l1"].status == "skipped":  # both analysts failed
+        return fixed("suspicious", "pipeline", "analysis_unavailable")
+
+    decision = state["supervisor_decisions"][-1]
+    if decision.status == "not_implemented":
+        return fixed("pending", "pipeline", "agents_not_implemented")
+    if decision.status != "ok":
+        return fixed("suspicious", "pipeline", "orchestrator_failed")
+    if decision.verdict is None:  # it asked for verification that is not available any more
+        return fixed("suspicious", "pipeline", "no_valid_decision")
+    explanation, notes = _explanation_of(decision)
+    reason = decision.uncertainty or "orchestrator_decision"
+    return decision.verdict, "orchestrator", reason, explanation, notes
+
+
+def _explanation_of(decision: SupervisorDecision) -> tuple[str, list[str]]:
+    """The Orchestrator's own text if it fits the limits, otherwise the fixed text."""
+    text = decision.explanation.strip()
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
+    if text and len(sentences) <= MAX_SENTENCES and len(text.split()) <= MAX_WORDS:
+        return text, []
+    problem = "is too long" if text else "is missing"
+    return (EXPLANATIONS[decision.uncertainty or decision.verdict],
+            [f"orchestrator: its explanation {problem}, so a fixed text is used"])
+
+
+def _agent_results(state: State) -> list[tuple[str, object]]:
+    """(node name, result) of every agent call so far, in order."""
+    decisions = [("orchestrator", decision) for decision in state["supervisor_decisions"]]
+    named = [("linguistic", state.get("linguistic_result")),
+             ("attacker", state.get("attacker_result")),
+             ("verification_l1", state.get("verification_l1")),
+             *decisions[:1],
+             ("verification_l2", state.get("verification_l2")),
+             *decisions[1:]]
+    return [(name, result) for name, result in named if result is not None]
+
+
+def _agent_limitations(state: State) -> list[str]:
+    return [f"{name}: {note}" for name, result in _agent_results(state)
+            for note in getattr(result, "limitations", ())]
+
+
+def _failures(state: State) -> list[Failure]:
+    """Every technical failure of this run, also those that did not stop a decision."""
+    failures = []
+    if state["parsed"].status == "failed":
+        # The Parser does not raise. Its issue code, such as "input_too_large", is the name.
+        failures += [Failure(component="parser", error=issue.code)
+                     for issue in state["parsed"].issues if issue.severity == "error"]
     if "filter_error" in state:
-        final["limitations"] = [
-            "The sender domain was not checked: the phishing-domain list was unavailable."
-        ]
-    return {"final": final}
+        failures.append(Failure(component="filter", error=state["filter_error"]))
+    failures += [Failure(component=name, error=result.error)
+                 for name, result in _agent_results(state) if result.error]
+    return failures

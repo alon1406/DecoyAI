@@ -131,6 +131,11 @@ def _filter_notes(state: State) -> list[str]:
     return [f"filter: the sender domain was not checked ({reason})"]
 
 
+def limitations_of(state: State) -> list[str]:
+    """Everything the Parser could not read and the Filter did not cover."""
+    return [*to_attacker_input(state["parsed"]).limitations, *_filter_notes(state)]
+
+
 # --- One function per agent ---
 
 def to_linguistic_input(parsed: ParseResult) -> LinguisticInput:
@@ -175,5 +180,5 @@ def to_orchestrator_input(state: State) -> OrchestratorInput:
         verification_l2=state.get("verification_l2"),
         decisions=state["supervisor_decisions"],
         verification_round=state["verification_round"],
-        limitations=to_attacker_input(state["parsed"]).limitations + tuple(_filter_notes(state)),
+        limitations=limitations_of(state),
     )

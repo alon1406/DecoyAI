@@ -46,8 +46,8 @@ class State(TypedDict, total=False):
     verification_requests: list[VerificationRequest]  # orchestrator replaces: active ones only
     verification_round: int  # verification attempts: l1 sets 1, l2 sets 2
 
-    # Set once, by the last node. A dict until finalize replaces the old nodes in Stage 4
-    final: FinalResult | dict
+    # Set once, by the finalize node
+    final: FinalResult
 
 
 def initial_state(email_id: str, raw: bytes) -> State:

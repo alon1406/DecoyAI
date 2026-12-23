@@ -1,5 +1,6 @@
 """Tests for the decoyai-pipeline command. The Filter is built in memory: no network."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -31,7 +32,6 @@ def test_unavailable_filter_is_never_printed_as_not_detected(run):
     assert "could not check: FilterUnavailable" in out
     assert "there is no usable list" in out
     assert "using the old list" not in out
-    assert "was not checked" in out          # the limitation in the final result
 
 
 def test_old_list_is_named_when_the_update_failed(run):
@@ -44,6 +44,14 @@ def test_working_filter_prints_no_note(run):
     out = run(LISTED)
     assert "note:" not in out
     assert "filter decision: phishing" in out
+
+
+def test_command_shows_only_the_user_output_as_the_result(run):
+    for rows, verdict in ((LISTED, "phishing"), ([("other.example", "test")], "pending")):
+        out = run(rows)
+        shown = json.loads(out[out.index("{"):])
+        assert set(shown) == {"verdict", "explanation"}
+        assert shown["verdict"] == verdict
 
 
 def test_command_starts_each_run_with_a_full_state_and_a_new_email_id(run, monkeypatch):

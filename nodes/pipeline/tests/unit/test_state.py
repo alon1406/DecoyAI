@@ -1,11 +1,9 @@
 """Tests for contracts/state.py: the fields, the first State and the decision history."""
 
 from langgraph.graph import END, START, StateGraph
-from phishfilter.filter import Filter
 
 from decoyai_pipeline.contracts.results import SupervisorDecision, VerificationRequest
 from decoyai_pipeline.contracts.state import State, initial_state
-from decoyai_pipeline.graph.builder import build_graph
 
 FIELDS = {"email_id", "raw", "started_at", "parsed", "filter_result", "filter_error",
           "linguistic_result", "attacker_result", "verification_l1", "verification_l2",
@@ -63,13 +61,3 @@ def test_runs_of_the_same_graph_do_not_share_history():
     app.invoke(initial_state("run-1", b""))
     second = app.invoke(initial_state("run-2", b""))
     assert second["supervisor_decisions"] == [ASK, FINISH]  # not four decisions
-
-
-def test_todays_graph_keeps_the_run_identity_of_each_email():
-    app = build_graph(Filter([("evil.example", "test")], "2026-12-23T00:00:00Z"))
-    first = app.invoke(initial_state("run-1", b"From: a@evil.example\r\n\r\nx"))
-    second = app.invoke(initial_state("run-2", b"From: a@good.example\r\n\r\nx"))
-    assert (first["email_id"], first["final"]["verdict"]) == ("run-1", "phishing")
-    assert (second["email_id"], second["final"]["verdict"]) == ("run-2", "pending")
-    assert second["supervisor_decisions"] == []
-    assert second["verification_round"] == 0
