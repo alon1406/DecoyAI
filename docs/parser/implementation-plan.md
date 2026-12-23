@@ -1,6 +1,8 @@
 # Email Parser v1: Implementation Plan
 
-**Updated:** 2026-12-09 · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Decisions:** [decision-log.md](decision-log.md)
+> **Reference, not the active plan.** Increment 1 is done and merged. Increments 2 to 4 are future work and start only when the active plan says so. The only active plan is [pipeline/plan.md](../pipeline/plan.md). What the Parser cannot read yet is in [limitations.md](../limitations.md).
+
+**Updated:** 2026-12-23 (status only) · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Decisions:** [decision-log.md](decision-log.md)
 
 **First milestone:** one real `.eml` file (`legit_0001.eml`) goes all the way to a predictable `ParseResult`. That result:
 - keeps header order;
@@ -147,7 +149,7 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 
 ### Increment 1: plain-text email end to end (`legit_0001.eml`)
 
-> **Status: implemented on 2026-12-09** (branch `email-parser-inc1`, waiting for review).
+> **Status: implemented on 2026-12-09 and merged to `main`.**
 > - All 10 acceptance checks pass on the real file, after its SHA-256 is checked against `metadata.csv`. So do the unit tests.
 > - Expected output: `tests/expected/legit_0001.inc1.json`, transcribed by hand from §3. As this section prescribes, it differs from §3 only in the `links` placeholder (`{skipped, null}`) and one `not_yet_implemented` info issue.
 > - §3 omits 35 headers and the middle of the body text. `tests/test_acceptance_inc1.py` checks those against an independent split of the raw bytes.
@@ -301,6 +303,8 @@ Decoding never grows data: base64 and quoted-printable output is smaller than th
 ---
 
 ## 6. Code layout and module responsibilities
+
+Paths are relative to `nodes/parserNode/`. This is the target layout: a file marked with an increment does not exist yet if that increment is not done. What exists today is in [nodes/parserNode/README.md](../../nodes/parserNode/README.md).
 
 ```
 pyproject.toml                       # Inc 1: package "decoyai"; Python >= 3.12; pydantic >=2.13,<3 (tested 2.13.4); beautifulsoup4 4.x (Inc 2); dev: pytest, jsonschema
