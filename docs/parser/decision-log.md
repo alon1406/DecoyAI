@@ -132,22 +132,22 @@ Before = the earlier draft of the contract (2026-12-02). After = the finalized v
 { "schema_version": "1.0", "status": "failed", "source": {…}, "coverage": { "headers": "skipped", "mime": "skipped" }, "email": null, "issues": [ … ] }
 ```
 
-**D04: uniform status on message fields** (`legit_0001`).
+**D04: uniform status on message fields** (`plain_reply.eml`).
 ```jsonc
-"subject": { "value": "Re: reset in proxy_balancer_method", "header_index": 38 }                          // before
-"subject": { "value": "Re: reset in proxy_balancer_method", "header_index": 38, "status": "complete" }    // after
+"subject": { "value": "Re: counter cleared in cache_loader_attach", "header_index": 38 }                          // before
+"subject": { "value": "Re: counter cleared in cache_loader_attach", "header_index": 38, "status": "complete" }    // after
 ```
 
-**D20: `value` rule** (`legit_0001`, header 13).
+**D20: `value` rule** (`plain_reply.eml`, header 13).
 ```jsonc
-{ "index": 13, "name": "Reply-To", "source_value": "<dev@httpd.apache.org>", "value": "dev@httpd.apache.org" }     // library string form
-{ "index": 13, "name": "Reply-To", "source_value": "<dev@httpd.apache.org>", "value": "<dev@httpd.apache.org>" }   // v1 rule
+{ "index": 13, "name": "Reply-To", "source_value": "<dev@lists.example.org>", "value": "dev@lists.example.org" }     // library string form
+{ "index": 13, "name": "Reply-To", "source_value": "<dev@lists.example.org>", "value": "<dev@lists.example.org>" }   // v1 rule
 ```
 
-**D16 and D13: link fields** (`phishing_0001`).
+**D16 and D13: link fields** (`phishing_alternative.eml`).
 ```jsonc
-{ "part_id": "1.2", "found_in": "body", "source": "html_a_href", "position": 0, "url": "http://www.realestate.co.th/…/wx.htm", "text": "please click here as soon as possible", "has_image": false }   // before
-{ "part_id": "1.2", "found_in": "body", "kind": "html_a_href", "occurrence_index": 0, "target": "http://www.realestate.co.th/…/wx.htm", "text": "please click here as soon as possible", "images": [] }   // after
+{ "part_id": "1.2", "found_in": "body", "source": "html_a_href", "position": 0, "url": "http://login.phish.example/…/confirm.htm", "text": "please confirm your details here", "has_image": false }   // before
+{ "part_id": "1.2", "found_in": "body", "kind": "html_a_href", "occurrence_index": 0, "target": "http://login.phish.example/…/confirm.htm", "text": "please confirm your details here", "images": [] }   // after
 ```
 
 **D22: `charset_source`** (`ai_targeted_0015`, `notes.txt`).
@@ -169,7 +169,7 @@ All were run read-only on 2026-12-02 with Python 3.12.3 (`email`, `policy.defaul
 | E1 | What does the library's header source value keep, and what does its string form do? | **Done** | **Source value:** leading spaces dropped; trailing spaces kept; folding (`\n\t`, `\r\n `) kept; 8-bit bytes appear as surrogate escapes. **String form:** unfolds but keeps the continuation tab; decodes encoded-words; silently decodes an unknown encoded-word charset; turns raw Latin-1 bytes into `�` |
 | E2 | Dataset measurements (1,995 raw emails) | **Done** | Zero parse or header exceptions. **Sizes:** headers per message max 97; parts max 22; depth max 4; body text max 229,993 B; attachment text max 244,401 B. **Links:** per message max 3,134 (a plain-text part); HTML links per part max 183. **Charsets:** outcomes as in D22. **Other:** 63 `<meta>` conflicts, 213 non-blank preambles, 144 `-0000` dates. Hiding techniques as in D12 |
 | E3 | Base64 and quoted-printable failure modes | **Done** | **Base64:** each defect type maps to one status (contract §4.3); invalid length returns undecoded input. **QP:** malformed input reports nothing. **Unknown transfer encoding:** passed through |
-| E4 | Pin `text_from_html` output | Before Inc 2 | Golden texts for 10 HTML parts: `phishing_0001` plus one per hiding technique (`html_hidden_css`, `hidden_div`, `tiny_font`, `white_on_white`, `html_comment`, `img_alt`, `zero_width`) and two real newsletters with tables and Outlook conditional comments |
+| E4 | Pin `text_from_html` output | Before Inc 2 | Golden texts for 10 HTML parts: `phishing_0001` plus one per hiding technique (`html_hidden_css`, `hidden_div`, `tiny_font`, `white_on_white`, `html_comment`, `img_alt`, `zero_width`) and two real newsletters with tables and Outlook conditional comments. Note, 2026-12-23: the experiment may use dataset emails locally, but committed golden texts must be synthetic |
 | E5 | Pin the plain-text link rule | Partly done | Frequencies measured (D15). Still to do: a 25-row boundary test table (in the plan, §4, Increment 2) |
 | E6 | Which codec labels must be refused | **Done** (2026-12-09) | Python accepts `unicode_escape`, `raw_unicode_escape`, `utf-7` and `idna` as decoders, and they rewrite text. The allowlist has 45 canonical charsets, from IANA and WHATWG, that Python supports, with their aliases (contract §4.2.1). Tests check that every entry is a Python text encoding, that each alias resolves to exactly one name, that 27 non-charset labels are refused, and that the contract table equals the code table. Not yet re-measured: the D22 outcome counts over the dataset under this exact list (Inc 4 smoke test) |
 | E7 | Timing at the limits | Before Inc 4 | Parse time for worst-case fixtures at `max_input_bytes` (many parts, many headers, deep nesting at `max_mime_depth`, many links) on the project machine. It decides whether D37 is needed |

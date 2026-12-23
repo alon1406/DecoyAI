@@ -4,7 +4,7 @@
 
 **Updated:** 2026-12-23 (status only) · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Decisions:** [decision-log.md](decision-log.md)
 
-**First milestone:** one real `.eml` file (`legit_0001.eml`) goes all the way to a predictable `ParseResult`. That result:
+**First milestone:** one complete `.eml` file goes all the way to a predictable `ParseResult`. That result:
 - keeps header order;
 - exposes the plain-text body;
 - lets a caller trace every extracted value back to its header or MIME part.
@@ -45,10 +45,11 @@ One append-only issue log goes through all stages. A failure in one part never s
 
 ---
 
-## 3. First target: expected output for `legit_0001.eml`
+## 3. First target: expected output for `plain_reply.eml`
 
 **About the values:**
-- Every value comes from the raw file (SHA-256 `64e71a63…`, which matches `metadata.csv`) and was checked with the library during design (decision log, E1/E2).
+- The email is synthetic: `nodes/parserNode/tests/fixtures/plain_reply.eml`, with fictional people and reserved example domains. It replaced a real email on 2026-12-23 and has the same structure and sizes, so the checks did not get weaker.
+- The values were chosen when the email was written and checked against its raw bytes, not produced by the Parser.
 - `// OMITTED` marks content left out of this document; the golden file has it in full.
 - `// Inc 2` marks fields whose values are first produced in Increment 2.
 
@@ -56,50 +57,50 @@ One append-only issue log goes through all stages. A failure in one part never s
 {
   "schema_version": "1.0",
   "status": "complete",
-  "source": { "sha256": "64e71a6389c2868865ae955a0f6d67ca63a2fea5a91d1161388e3fc078d765e4", "size_bytes": 8089 },
+  "source": { "sha256": "5a0b2bf77f47173876da4c55684096718a84f2068b8c72a08764f2689e1f0a45", "size_bytes": 8089 },
   "coverage": { "headers": "complete", "mime": "complete" },
   "email": {
     "message": {
-      "subject":     { "value": "Re: reset in proxy_balancer_method", "header_index": 38, "status": "complete" },
-      "date":        { "value": "2024-02-15T09:28:26", "utc_offset": "+01:00", "header_index": 35, "status": "complete" },
-      "message_id":  { "value": "<2a6e925f-63e9-4013-ab93-eec9854e25bf@gmail.com>", "header_index": 34, "status": "complete" },
-      "in_reply_to": { "ids": ["<6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>"], "header_index": 43, "status": "complete" },
-      "references":  { "ids": ["<d226622f-1bdd-44b4-a1d9-aa26884d44ad@gmail.com>",
-                               "<c1cbb1f6-1786-ba1b-8d60-2d1b50f9761d@apache.org>",
-                               "<e467e409-823d-4d45-b1dc-cd4fe6502736@gmail.com>",
-                               "<6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>"], "header_index": 41, "status": "complete" },
-      "from":        { "addresses": [{ "display_name": "jean-frederic clere", "address": "jfclere@gmail.com" }], "header_index": 42, "status": "complete" },
+      "subject":     { "value": "Re: counter cleared in cache_loader_attach", "header_index": 38, "status": "complete" },
+      "date":        { "value": "2026-03-10T15:05:26", "utc_offset": "+01:00", "header_index": 35, "status": "complete" },
+      "message_id":  { "value": "<00000000-0000-4000-8000-000000000005@mail.example.com>", "header_index": 34, "status": "complete" },
+      "in_reply_to": { "ids": ["<00000000-0000-4000-8000-000000000004@example.org>"], "header_index": 43, "status": "complete" },
+      "references":  { "ids": ["<00000000-0000-4000-8000-000000000001@mail.example.com>",
+                               "<00000000-0000-4000-8000-000000000002@example.org>",
+                               "<00000000-0000-4000-8000-000000000003@mail.example.com>",
+                               "<00000000-0000-4000-8000-000000000004@example.org>"], "header_index": 41, "status": "complete" },
+      "from":        { "addresses": [{ "display_name": "marie-claire dubois", "address": "mcdubois@mail.example.com" }], "header_index": 42, "status": "complete" },
       "sender":      null,
-      "reply_to":    { "addresses": [{ "display_name": "", "address": "dev@httpd.apache.org" }], "header_index": 13, "status": "complete" },
-      "to":          { "addresses": [{ "display_name": "", "address": "dev@httpd.apache.org" },
-                                     { "display_name": "Ruediger Pluem", "address": "rpluem@apache.org" }], "header_index": 40, "status": "complete" },
+      "reply_to":    { "addresses": [{ "display_name": "", "address": "dev@lists.example.org" }], "header_index": 13, "status": "complete" },
+      "to":          { "addresses": [{ "display_name": "", "address": "dev@lists.example.org" },
+                                     { "display_name": "Juergen Muster", "address": "jmuster@example.org" }], "header_index": 40, "status": "complete" },
       "cc":          null,                                   // absent: there is no Cc header
       "bcc":         null,
-      "return_path": { "addresses": [{ "display_name": "", "address": "dev-return-98538-archive-asf-public=cust-asf.ponee.io@httpd.apache.org" }], "header_index": 0, "status": "complete" }
+      "return_path": { "addresses": [{ "display_name": "", "address": "dev-return-10421-archive=archive.example.net@lists.example.org" }], "header_index": 0, "status": "complete" }
     },
     "headers": [
-      { "index": 0,  "name": "Return-Path",  "source_value": "<dev-return-98538-archive-asf-public=cust-asf.ponee.io@httpd.apache.org>",
-                                             "value":        "<dev-return-98538-archive-asf-public=cust-asf.ponee.io@httpd.apache.org>" },
+      { "index": 0,  "name": "Return-Path",  "source_value": "<dev-return-10421-archive=archive.example.net@lists.example.org>",
+                                             "value":        "<dev-return-10421-archive=archive.example.net@lists.example.org>" },
       // OMITTED: indexes 1–2 (X-Original-To, Delivered-To)
       { "index": 3,  "name": "Received",
-        "source_value": "from mxout1-he-de.apache.org (mxout1-he-de.apache.org [95.216.194.37])\n\tby mx-eu-03.ponee.io (Postfix) with ESMTPS id 73B9C3E7DC\n\tfor <archive-asf-public@cust-asf.ponee.io>; Thu, 15 Feb 2024 08:28:39 +0000 (UTC)",
-        "value":        "from mxout1-he-de.apache.org (mxout1-he-de.apache.org [95.216.194.37])\tby mx-eu-03.ponee.io (Postfix) with ESMTPS id 73B9C3E7DC\tfor <archive-asf-public@cust-asf.ponee.io>; Thu, 15 Feb 2024 08:28:39 +0000 (UTC)" },
+        "source_value": "from relay-out.lists.example.org (relay-out.lists.example.org [192.0.2.37])\n\tby in.archive.example.net (Postfix) with ESMTPS id TEST00000A\n\tfor <list-archive@archive.example.net>; Tue, 10 Mar 2026 14:05:39 +0000 (UTC)",
+        "value":        "from relay-out.lists.example.org (relay-out.lists.example.org [192.0.2.37])\tby in.archive.example.net (Postfix) with ESMTPS id TEST00000A\tfor <list-archive@archive.example.net>; Tue, 10 Mar 2026 14:05:39 +0000 (UTC)" },
       // OMITTED: indexes 4–12 (two more Received at 4 and 5; list-help is index 8, written in lowercase)
-      { "index": 13, "name": "Reply-To",     "source_value": "<dev@httpd.apache.org>", "value": "<dev@httpd.apache.org>" },
+      { "index": 13, "name": "Reply-To",     "source_value": "<dev@lists.example.org>", "value": "<dev@lists.example.org>" },
       // OMITTED: indexes 14–20 (Received at 14, 15, 17)
       { "index": 21, "name": "X-Spam-Level", "source_value": "", "value": "" },        // present, empty
       // OMITTED: indexes 22–33 (Received at 24, 26, 27, 33)
-      { "index": 34, "name": "Message-ID",   "source_value": "<2a6e925f-63e9-4013-ab93-eec9854e25bf@gmail.com>", "value": "<2a6e925f-63e9-4013-ab93-eec9854e25bf@gmail.com>" },
-      { "index": 35, "name": "Date",         "source_value": "Thu, 15 Feb 2024 09:28:26 +0100", "value": "Thu, 15 Feb 2024 09:28:26 +0100" },
+      { "index": 34, "name": "Message-ID",   "source_value": "<00000000-0000-4000-8000-000000000005@mail.example.com>", "value": "<00000000-0000-4000-8000-000000000005@mail.example.com>" },
+      { "index": 35, "name": "Date",         "source_value": "Tue, 10 Mar 2026 15:05:26 +0100", "value": "Tue, 10 Mar 2026 15:05:26 +0100" },
       // OMITTED: indexes 36–37 (MIME-Version, User-Agent)
-      { "index": 38, "name": "Subject",      "source_value": "Re: reset in proxy_balancer_method", "value": "Re: reset in proxy_balancer_method" },
+      { "index": 38, "name": "Subject",      "source_value": "Re: counter cleared in cache_loader_attach", "value": "Re: counter cleared in cache_loader_attach" },
       // OMITTED: index 39 (Content-Language)
-      { "index": 40, "name": "To",           "source_value": "dev@httpd.apache.org, Ruediger Pluem <rpluem@apache.org>", "value": "dev@httpd.apache.org, Ruediger Pluem <rpluem@apache.org>" },
+      { "index": 40, "name": "To",           "source_value": "dev@lists.example.org, Juergen Muster <jmuster@example.org>", "value": "dev@lists.example.org, Juergen Muster <jmuster@example.org>" },
       { "index": 41, "name": "References",
-        "source_value": "<d226622f-1bdd-44b4-a1d9-aa26884d44ad@gmail.com>\n <c1cbb1f6-1786-ba1b-8d60-2d1b50f9761d@apache.org>\n <e467e409-823d-4d45-b1dc-cd4fe6502736@gmail.com>\n <6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>",
-        "value":        "<d226622f-1bdd-44b4-a1d9-aa26884d44ad@gmail.com> <c1cbb1f6-1786-ba1b-8d60-2d1b50f9761d@apache.org> <e467e409-823d-4d45-b1dc-cd4fe6502736@gmail.com> <6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>" },
-      { "index": 42, "name": "From",         "source_value": "jean-frederic clere <jfclere@gmail.com>", "value": "jean-frederic clere <jfclere@gmail.com>" },
-      { "index": 43, "name": "In-Reply-To",  "source_value": "<6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>", "value": "<6cc4ba04-be88-73a9-cf69-c37516b89a76@apache.org>" }
+        "source_value": "<00000000-0000-4000-8000-000000000001@mail.example.com>\n <00000000-0000-4000-8000-000000000002@example.org>\n <00000000-0000-4000-8000-000000000003@mail.example.com>\n <00000000-0000-4000-8000-000000000004@example.org>",
+        "value":        "<00000000-0000-4000-8000-000000000001@mail.example.com> <00000000-0000-4000-8000-000000000002@example.org> <00000000-0000-4000-8000-000000000003@mail.example.com> <00000000-0000-4000-8000-000000000004@example.org>" },
+      { "index": 42, "name": "From",         "source_value": "marie-claire dubois <mcdubois@mail.example.com>", "value": "marie-claire dubois <mcdubois@mail.example.com>" },
+      { "index": 43, "name": "In-Reply-To",  "source_value": "<00000000-0000-4000-8000-000000000004@example.org>", "value": "<00000000-0000-4000-8000-000000000004@example.org>" }
       // OMITTED: indexes 44–45 (Content-Type, Content-Transfer-Encoding). 46 entries in total
     ],
     "parts": [
@@ -110,7 +111,7 @@ One append-only issue log goes through all stages. A failure in one part never s
         "role": "body", "role_reason": "inline_text",
         "transfer_status": "complete",
         "size": { "encoded": 2063, "decoded": 2063 },
-        "sha256": "2204a12fc32ec23b153833a9c0e62056a42269311a1d3fdaeadf78068629ade0",
+        "sha256": "03b3470ceb66c68a9d6bb1940397e6fc722caa97ec3593aa56fcfa70262ceece",
         "headers": [],                                       // the root's headers are email.headers
         "preamble": null, "epilogue": null }
     ],
@@ -119,7 +120,7 @@ One append-only issue log goes through all stages. A failure in one part never s
         { "part_id": "1", "kind": "plain", "alternative_group": null,
           "decoded": {
             "status": "complete", "charset_declared": "UTF-8", "charset_used": "utf-8", "charset_source": "declared",
-            "text": "On 2/14/24 20:54, Ruediger Pluem wrote:\n> \n> \n> On 2/14/24 3:45 PM, jean-frederic clere wrote:\n>> On 2/14/24 08:19, Ruediger Pluem wrote:\n…> Regards\n> \n> Rüdiger\n\n-- \nCheers\n\nJean-Frederic\n\n"
+            "text": "On 3/9/26 19:12, Juergen Muster wrote:\n> \n> \n> On 3/9/26 2:10 PM, marie-claire dubois wrote:\n>> On 3/9/26 07:33, Juergen Muster wrote:\n…> Regards\n> \n> Jürgen\n\n-- \nAll the best\n\nMarie-Claire\n\n"
             // OMITTED: the middle of the text. Full text = 2,038 characters, including 24 non-breaking spaces
           },
           "text_from_html": null,
@@ -134,7 +135,7 @@ One append-only issue log goes through all stages. A failure in one part never s
 ```
 
 **Tracing values back to the source**
-- **A message field to its header.** `email.message.subject.header_index` is 38, and `email.headers[38]` is `{"name": "Subject", "source_value": "Re: reset in proxy_balancer_method", …}`. The same works for `from` (42), `to` (40), `date` (35), `message_id` (34), `reply_to` (13), `return_path` (0), `references` (41) and `in_reply_to` (43).
+- **A message field to its header.** `email.message.subject.header_index` is 38, and `email.headers[38]` is `{"name": "Subject", "source_value": "Re: counter cleared in cache_loader_attach", …}`. The same works for `from` (42), `to` (40), `date` (35), `message_id` (34), `reply_to` (13), `return_path` (0), `references` (41) and `in_reply_to` (43).
 - **Repeated headers.** `email.headers_named("Received")` returns the 10 entries at indexes 3, 4, 5, 14, 15, 17, 24, 26, 27 and 33, in file order.
 - **Empty vs. absent.**
   - `headers_named("X-Spam-Level")` returns one entry whose `source_value` is `""`: the header is present and empty.
@@ -147,11 +148,11 @@ One append-only issue log goes through all stages. A failure in one part never s
 
 Each increment ends with its acceptance checks passing, plus all earlier checks. A field owned by a later increment is emitted with `status: "skipped"` and a temporary `not_yet_implemented` info issue. That temporary code is not part of the v1 contract; a test makes sure it is gone after Increment 3.
 
-### Increment 1: plain-text email end to end (`legit_0001.eml`)
+### Increment 1: plain-text email end to end (`plain_reply.eml`)
 
 > **Status: implemented on 2026-12-09 and merged to `main`.**
-> - All 10 acceptance checks pass on the real file, after its SHA-256 is checked against `metadata.csv`. So do the unit tests.
-> - Expected output: `tests/expected/legit_0001.inc1.json`, transcribed by hand from §3. As this section prescribes, it differs from §3 only in the `links` placeholder (`{skipped, null}`) and one `not_yet_implemented` info issue.
+> - All 10 acceptance checks pass, and so do the unit tests. They were first run on a real email. Since 2026-12-23 they run on the synthetic one, and `tests/test_private_sample.py` repeats the checks that need no quoted values on the real email, if it is available.
+> - Expected output: `tests/expected/plain_reply.inc1.json`, with the values of §3. As this section prescribes, it differs from §3 only in the `links` placeholder (`{skipped, null}`) and one `not_yet_implemented` info issue.
 > - §3 omits 35 headers and the middle of the body text. `tests/test_acceptance_inc1.py` checks those against an independent split of the raw bytes.
 > - Decisions added while implementing: D39–D42 (decision log).
 
@@ -163,7 +164,7 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 - **Charset rule:** declared → default → UTF-8 → windows-1252, with the allowlist and alias table.
 - **Output:** deterministic JSON and JSON Schema export.
 
-**Acceptance checks on `legit_0001.eml`** (values from §3):
+**Acceptance checks on `plain_reply.eml`** (values from §3):
 1. **Status and source:** `status == "complete"`; `source` matches; there are no warning or error issues.
 2. **Header list:** `len(headers) == 46`, and `headers[i].index == i` for every `i`.
 3. **Received:** the `Received` indexes are exactly `[3, 4, 5, 14, 15, 17, 24, 26, 27, 33]`.
@@ -173,7 +174,7 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 7. **Part:** `parts` has one entry: role `body`, sizes 2063/2063, and the `sha256` from §3.
 8. **Body variant:**
    - exactly one variant, part `"1"`, charset `UTF-8` → `utf-8`, source `declared`;
-   - `len(text) == 2038`, and the text contains 24 ` ` and `"Rüdiger"`;
+   - `len(text) == 2038`, and the text contains 24 ` ` and `"Jürgen"`;
    - **preservation check:** `text.encode("utf-8")` equals the 2,063 decoded bytes exactly.
 9. **JSON:** parsing twice gives byte-identical JSON; that JSON re-validates against the model and against the exported JSON Schema.
 10. **Error paths:** `parse("text")` raises `TypeError`. With `Limits(max_input_bytes=1000)`, the result has `status == "failed"`, `email is None` and one `input_too_large` issue.
@@ -185,7 +186,7 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 - **Duplicates:** two `From` → first occurrence plus `duplicate_header`.
 - **Charset:** declared OK; default ASCII; unknown label → UTF-8; `unicode_escape` refused; windows-1252 last resort → `partial`.
 
-### Increment 2: MIME alternatives and links (`phishing_0001.eml`)
+### Increment 2: MIME alternatives and links (`phishing_alternative.eml`)
 
 **Decide first:** D10, D12–D16, D23. Run **E4** (golden HTML texts) and finish **E5** (the 25-row link table).
 
@@ -196,16 +197,18 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 - **Ordering:** link ordering in S8.
 - **Placeholders:** remove the link placeholder statuses.
 
-**Acceptance checks on `phishing_0001.eml`** (values from contract §5.2):
+The email is synthetic: `nodes/parserNode/tests/fixtures/phishing_alternative.eml`. Its values were measured with the Python standard library, not with the Parser.
+
+**Acceptance checks on `phishing_alternative.eml`** (values from contract §5.2):
 1. **Parts:** IDs `["1", "1.1", "1.2"]`; parents `[null, "1", "1"]`; roles `container`, `body`, `body`. The preamble is the exact sentence; the epilogue is `""`.
-2. **Decoded parts:** sizes 550→514 and 1075→1037, with the `sha256` values from the contract.
+2. **Decoded parts:** sizes 368→342 and 611→581, with the `sha256` values from the contract.
 3. **Variants:** two variants, `plain` then `html`, both with `alternative_group == "1"`, both decoded with the `declared` charset `iso-8859-1`.
 4. **Link status:** the plain variant has `links == {complete, 0}`; the HTML variant has `{complete, 1}`.
 5. **The link:** `email.links` holds exactly one entry: `part_id "1.2"`, `kind "html_a_href"`, `occurrence_index 0`, the exact `target` and `text`, and `images []`. `email.part("1.2").content_type == "text/html"`.
-6. **HTML text:** `text_from_html.text` equals the E4 golden text. It contains `"please click here as soon as possible"` and no `"<"`.
+6. **HTML text:** `text_from_html.text` equals the golden text. It contains `"please confirm your details here"` and no `"<"`.
 7. **Absent field:** `message.message_id is None`, and no header is named `Message-ID`.
 8. **Status:** `complete`, with `issues == []`.
-9. **Earlier target:** the `legit_0001` golden file is completed with `links: {complete, 0}` and `email.links: []`.
+9. **Earlier target:** the `plain_reply` golden file is completed with `links: {complete, 0}` and `email.links: []`.
 
 **Unit tests**
 - **Link rule:** the E5 table (boundaries, trailing punctuation, balanced parentheses, `www.`, matches inside email addresses, uppercase schemes).
@@ -258,7 +261,7 @@ When documentation quotes `notes.txt`, the injected passage is written as `[pass
 - **Dataset tooling:** the opt-in dataset smoke test, and `tools/measure_dataset.py` to reproduce E2.
 
 **Acceptance checks**
-1. **HTML decode failure (contract §5.4).** The fixture is `phishing_0001` with part 1.2 rewritten as base64 with an invalid length. Expected:
+1. **HTML decode failure (contract §5.4).** The fixture is `phishing_alternative.eml` with part 1.2 rewritten as base64 with an invalid length. Expected:
    - `status "partial"`;
    - all 26 headers and the message fields unchanged;
    - the plain variant `complete`;
@@ -327,8 +330,9 @@ tools/fetch_fixtures.py              # downloads dataset files into the git-igno
 tools/export_schema.py               # rewrites schema/parse_result.v1.schema.json
 tests/
   fixtures/dataset/  # GIT-IGNORED. Raw dataset files and metadata.csv, fetched by tools/fetch_fixtures.py (or DECOYAI_DATASET_DIR)
-  expected/          # expected results transcribed by hand from these documents (not generated)
-  support.py         # synthetic-message builder, dataset loader (SHA-256 check, else skip), invariant checks
+  fixtures/*.eml     # synthetic emails, committed
+  expected/          # expected results with the values of these documents (not generated)
+  support.py         # synthetic-message builder, raw-byte oracles, dataset loader (SHA-256 check, else skip), invariant checks
   fixtures/build_synthetic.py        # Inc 4
   golden/            # expected JSON per fixture, reviewed against the values in these documents
   test_*.py          # one file per module, plus test_acceptance_inc{1..4}.py and the opt-in test_dataset_smoke.py
@@ -359,10 +363,10 @@ assemble.result(source, headers, message, parts, texts, links, coverage, log) ->
 - **Golden files:** generated by the implementation, then reviewed field by field against these documents before being committed.
 - **Dataset smoke test:** opt-in, checks the invariants in Increment 4, check 4.
 
-**Fixtures and privacy:** the dataset README says the data contains personal data and must stay private. So raw dataset emails are **never committed**:
+**Fixtures and privacy:** the dataset README says the data contains personal data and must stay private. So real emails are **never committed, and never quoted** in a document, a test or an expected result. This also applies to golden files: experiments may use the dataset locally, but every committed example is synthetic.
 - `python3 tools/fetch_fixtures.py legit_0001 [more IDs]` downloads them into the git-ignored `tests/fixtures/dataset/` and verifies each SHA-256 against `metadata.csv`;
-- the acceptance tests check the hash again before running. Without the file they are skipped and reported as pending; the synthetic tests still run;
-- only synthetic messages (built in the tests with `example.org` addresses) and hand-written expected values are committed;
+- `tests/test_private_sample.py` checks the hash again before running. Without the file it is skipped and reported as pending. The acceptance tests use a synthetic email and always run;
+- only synthetic messages and their expected values are committed, with fictional people and reserved example domains;
 - `tools/fetch_fixtures.py` is the only code that uses the network. The parser and the tests never do.
 
 ---

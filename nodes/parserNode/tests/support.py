@@ -11,7 +11,8 @@ import pytest
 
 from decoyai.email_parser import ParseResult
 
-DATASET_DIR = Path(os.environ.get("DECOYAI_DATASET_DIR", Path(__file__).parent / "fixtures" / "dataset"))
+FIXTURES = Path(__file__).parent / "fixtures"  # synthetic emails, committed
+DATASET_DIR = Path(os.environ.get("DECOYAI_DATASET_DIR", FIXTURES / "dataset"))
 
 
 def eml(*header_lines: str | bytes, body: bytes = b"Hello.\n", newline: bytes = b"\n") -> bytes:
@@ -23,8 +24,9 @@ def eml(*header_lines: str | bytes, body: bytes = b"Hello.\n", newline: bytes = 
 def dataset_email(item_id: str) -> bytes:
     """Load a raw dataset email after checking its SHA-256 against metadata.csv.
 
-    Skips (does not fail) when the file is not available locally: the
-    real-file acceptance check is then reported as pending. Fetch the files
+    Real emails are private and never committed. Skips (does not fail) when the
+    file is not available locally: the real-file check is then pending. Never put
+    the email's content into a test, a document or an expected result. Fetch the files
     with ``python3 tools/fetch_fixtures.py``.
     """
     metadata = DATASET_DIR / "metadata.csv"
@@ -42,6 +44,30 @@ def dataset_email(item_id: str) -> bytes:
     if digest != row["sha256"]:
         pytest.skip(f"real-file acceptance pending: {item_id} SHA-256 {digest} does not match metadata.csv")
     return raw
+
+
+def oracle_headers(raw: bytes) -> list[tuple[int, str, str, str]]:
+    """Independent header split of an LF-only, ASCII header block without encoded-words."""
+    block = raw.split(b"\n\n", 1)[0]
+    assert block.isascii() and b"\r" not in block and b"=?" not in block, "oracle preconditions"
+    fields: list[list[str]] = []
+    for line in block.decode("ascii").split("\n"):
+        if line[:1] in (" ", "\t"):
+            fields[-1][1] += "\n" + line  # continuation line
+        else:
+            name, rest = line.split(":", 1)
+            fields.append([name, rest])
+    out = []
+    for index, (name, rest) in enumerate(fields):
+        source_value = rest.lstrip(" \t")
+        value = source_value.replace("\n", "").strip(" \t")  # every "\n" here precedes a space or tab
+        out.append((index, name, source_value, value))
+    return out
+
+
+def oracle_body(raw: bytes) -> bytes:
+    """Everything after the first empty line."""
+    return raw.split(b"\n\n", 1)[1]
 
 
 def codes(result: ParseResult) -> list[str]:
