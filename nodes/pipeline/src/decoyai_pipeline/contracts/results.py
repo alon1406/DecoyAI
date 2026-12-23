@@ -110,8 +110,10 @@ Reason = Literal["parse_failed", "filter_match", "analysis_unavailable", "agents
                  "orchestrator_failed", "orchestrator_decision", "insufficient_evidence",
                  "conflicting_evidence", "no_valid_decision", "pipeline_error"]
 
-# Every reason not listed here means "suspicious". So a failure can never be
-# reported as "legitimate" by mistake.
+# Every reason not listed here means "suspicious", so a failure that prevents a
+# decision can never be reported as "legitimate". A partial failure is different: if
+# the Orchestrator still decided, the reason is "orchestrator_decision", its verdict
+# stands, and the failure is only listed in `failures`.
 _VERDICTS_OF_REASON = {
     "filter_match": ("phishing",),
     "agents_not_implemented": ("pending",),

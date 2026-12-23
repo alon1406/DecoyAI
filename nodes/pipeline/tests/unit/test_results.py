@@ -165,6 +165,19 @@ def test_reason_and_verdict_must_agree(reason, verdict):
             FinalResult(**values)
 
 
+PARTIAL_FAILURES = [Failure(component="attacker", error="KeyError"),
+                    Failure(component="verification_l2", error="TimeoutError"),
+                    Failure(component="filter", error="FilterUnavailable")]
+
+
+@pytest.mark.parametrize("verdict", ["phishing", "legitimate"])
+def test_partial_failures_do_not_overrule_a_decision_of_the_orchestrator(verdict):
+    final = FinalResult(email_id="run-1", verdict=verdict, explanation="Text.",
+                        decided_by="orchestrator", reason="orchestrator_decision",
+                        failures=PARTIAL_FAILURES)
+    assert (final.verdict, len(final.failures)) == (verdict, 3)
+
+
 def test_user_output_has_only_the_verdict_and_the_explanation():
     final = FinalResult(
         email_id="run-1", verdict="suspicious", explanation="The email could not be analyzed.",
