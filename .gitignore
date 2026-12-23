@@ -1,0 +1,2 @@
+# Virtual environments. Each package has its own .gitignore for the rest.
+.venv*/
