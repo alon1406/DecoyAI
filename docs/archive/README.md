@@ -11,6 +11,14 @@
 | `pipeline/plan-phase-a-b.md` | `docs/pipeline/plan.md` | English | Phase A is done; the Phase B draft was replaced | [pipeline/plan.md](../pipeline/plan.md) |
 | `pipeline/phase-b-guide-he.md` | `docs/pipeline/` | Hebrew | Explains the replaced Phase B draft | [pipeline/architecture.md](../pipeline/architecture.md) |
 | `pipeline/langgraph-work-plan-he.pdf` | `docs/pipeline/` | Hebrew | Explains Phase A and an older draft with three parallel agents | [pipeline/plan.md](../pipeline/plan.md) |
+| `filter/plan.md` | `docs/filter/` | English | Its stages are finished. The rules still in force moved to the Filter document | [filter/instructions.md](../filter/instructions.md) |
+| `filter/DecoyAI-stage2-database.pdf` | `docs/filter/` | Hebrew | Explains the database before it was written. Still mentions the removed analyst path | [filter/instructions.md](../filter/instructions.md) |
+| `filter/DecoyAI-stage3-update-job.pdf` | `docs/filter/` | Hebrew | Explains the first update job: one file from `phish.co.za`, which is no longer the source | [filter/instructions.md](../filter/instructions.md) |
+| `filter/stage4-explained-he.pdf` | `docs/filter/` | Hebrew | Explains the `Filter` class before it was written | [filter/instructions.md](../filter/instructions.md) |
+| `filter/stage5-prep-explained-he.pdf` | `docs/filter/` | Hebrew | Explains startup and the Hebrew explanation, which is now English | [filter/instructions.md](../filter/instructions.md) |
+| `filter/stage6-domain-lists-explained-he.pdf` | `docs/filter/` | Hebrew | Explains the sample domain lists | [filter/instructions.md](../filter/instructions.md) |
+| `filter/filter-run-guide-he.pdf` | `docs/filter/` | Hebrew | Old install and run commands and old test counts | [README.md](../../README.md) |
+| `filter/Filter_Summary_Short.pdf` | `docs/filter/` | Hebrew | Early summary. Still describes the analyst path and "Round 1" agents | [filter/instructions.md](../filter/instructions.md) |
 
 Markdown files carry a banner at the top; the rest of their text is unchanged. PDF files are byte-identical to the originals.
 

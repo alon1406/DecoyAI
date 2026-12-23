@@ -1,3 +1,5 @@
+> **ARCHIVED on 2026-12-23. Historical only, not an instruction.** Replaced by [docs/filter/instructions.md](../../filter/instructions.md).
+
 # Filter Component — Implementation Plan
 
 Final project: multi-agent phishing detection (Afeka). Component owner: Alon.
