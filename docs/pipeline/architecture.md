@@ -70,7 +70,7 @@ Each run has its own flat State. Lists start empty for every email. Fields of no
 
 ## 4. What moves between components
 
-A node picks data from the State, prepares a dedicated input and returns an update. An agent receives only its dedicated input. Agents are async functions injected from outside through `Agents`, so a placeholder can be replaced by a real agent without changing the routing.
+A node picks data from the State, prepares a dedicated input and returns an update. An agent receives only its dedicated input. Agents are async functions injected from outside through `Agents` (`linguistic`, `attacker`, `verification`, `orchestrator`), so a placeholder can be replaced by a real agent without changing the routing. The verification agent serves both levels.
 
 - The two analysts receive separate inputs taken from the parsed email. Neither can see the other's result.
 - The verifier receives the verification level, relevant parsed data and the analysis results. For L2 it also receives the L1 result and the active requests.
@@ -118,10 +118,11 @@ UserOutput:          verdict, explanation        (projected from FinalResult)
 
 - `error` is required for `failed` and `timeout`, and is not allowed for any other status. It holds only an identifier such as `KeyError`. An exception message could contain email text, so it is never passed on.
 - `skipped` exists only for verification. It means the verifier was not called because both analyses failed.
-- An agent call that raises becomes `failed`; a `TimeoutError` becomes `timeout`. Every result is validated again after the call, and an invalid one becomes `failed`.
+- An agent call that raises becomes `failed`; a `TimeoutError` becomes `timeout`. Every result is validated again after the call. A result that is invalid, of the wrong type, or meant for another call (another analyst, another level, or `skipped`) becomes `failed`.
+- Cancelling a run is not an agent failure, so it is passed on.
 
 - Validation errors of the contracts do not quote the rejected value, which may be email text.
-- `FinalResult` accepts only the pairs of `verdict` and `reason` in section 7. A failure can therefore never be reported as `legitimate`.
+- `FinalResult` accepts only the pairs of `verdict` and `reason` in section 7. So a failure that prevents a decision can never be reported as `legitimate`. A partial failure is different: if the Orchestrator still has enough evidence and decides, the reason is `orchestrator_decision`, its verdict stands, and the failure is listed in `failures`.
 
 `SupervisorDecision` accepts only these combinations:
 
@@ -207,7 +208,8 @@ These remain requirements of the complete system. The skeleton measures time but
 
 - **Later phases:** real LLM agents, prompts, provider and model choice, RAG and vector database, the detailed suspicion and evidence model, professional decision logic, quality evaluation, and measuring how often the system abstains.
 - **For the Verification agent (Phase C):** how to treat listed subdomains of shared-hosting providers, which the Filter skips on purpose (see [Decisions](../decisions.md), open decisions).
-- **Before real agents:** timeout limits and their enforcement. Until then a stuck agent blocks its own email.
+- **Before real agents:** timeout limits and their enforcement. Until then a stuck agent blocks its own email. Also the open decisions on real agents in [Decisions](../decisions.md): what email-derived text may reach the Orchestrator, and what text the Verification agent needs.
+- **Parser Increments 2 and 3:** multipart emails, HTML text, links, quoted-printable and base64. Until then the agents have no body for most real emails.
 - **Not to be added now:** automatic retries, or a quota on `suspicious` results.
 - **Roles planned for the real agents:** Linguistic looks for social-engineering cues (urgency, threat, authority, unusual requests). Attacker asks what the recipient is asked to do and whether a plausible attack scenario exists. Verification is the only agent that calls external sources; it checks sender identity and link destinations and reports what was and was not verified.
 - **Continuous learning:** analyst-approved edge cases go to the Vector DB, never to the Filter's blacklist.

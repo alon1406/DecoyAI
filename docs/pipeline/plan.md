@@ -11,8 +11,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
 | 1 | Structure and packaging | Done, approved 2026-12-23 |
 | 1.5 | Filter data source repair | Done, approved 2026-12-23 |
-| 2 | Contracts, State and agent inputs | Awaiting review |
-| 3 | Placeholder agents and safe calls | Not started |
+| 2 | Contracts, State and agent inputs | Done, approved 2026-12-23 |
+| 3 | Placeholder agents and safe calls | Awaiting review |
 | 4 | Complete graph | Not started |
 | 5 | Async execution and command line | Not started |
 | 6 | End-to-end validation | Not started |
@@ -201,7 +201,7 @@ Failure handling is built together with the component it protects, and tests are
 ### Stage 4: Complete graph
 - **Objective:** the full approved flow, with one finish node.
 - **Files:** `nodes/`, `graph/`, `phishfilter/template.py` and its test docstring, graph tests.
-- **Approach:** add the eight nodes, the routing functions and `finalize`; remove the three old finish nodes.
+- **Approach:** add the eight nodes, the routing functions and `finalize`; remove the three old finish nodes. Remove the temporary `FinalResult | dict` type of `final` in the State, so that only `FinalResult` is allowed.
 - **Expected behavior:** as in [architecture.md](architecture.md), sections 5 to 7; placeholders give `pending`.
 - **Validation:**
   - L1 runs once, after the slower analyst, and sees both results.
@@ -210,6 +210,8 @@ Failure handling is built together with the component it protects, and tests are
   - Early paths run no agents, and a double analyst failure does not call the verifier.
   - A Filter failure continues to analysis and appears in `failures`.
   - Every row of the `finalize` table is tested, including the explanation limits.
+  - `final` is a `FinalResult` on every path, and no node writes a dict.
+  - A partial failure does not overrule a decision the Orchestrator still made.
 - **Depends on:** Stage 3.
 - **Done when:** every path passes, and Filter tests still pass with the English template.
 

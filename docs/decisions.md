@@ -26,7 +26,8 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Skipped L1 | `skipped` status, for verification only; `verification_round` stays 0 |
 | Agents | Async functions injected through `Agents`, each with its own input model |
 | `error` and status | `error` is required for `failed` and `timeout`, and only for them |
-| Final verdict and reason | Each reason allows only its approved verdicts, so a failure can never become `legitimate` |
+| Final verdict and reason | Each reason allows only its approved verdicts, so a failure that prevents a decision can never become `legitimate`. A partial failure does not overrule a decision the Orchestrator still made |
+| Agent calls | Every agent call goes through `safe_call`: always a valid result, one attempt, only the exception class name is kept |
 | Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
 | Run identity | `email_id` is created exactly once per run and kept in emergency results |
@@ -84,4 +85,8 @@ Do not assume an answer to these.
 | Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
 | Other Filter source concerns | Checksum timing and trust in the upstream account: known limitations in [filter/instructions.md](filter/instructions.md), for future consideration |
 | Platforms | Tested only on Linux with Python 3.12. Windows and Python 3.14 are checked before the merge |
-| Shape of a link for the agents | Only the target is passed today. Whether agents also need the visible text is decided when the Parser extracts links |
+| Shape of a link for the agents | Only the target is passed today. The Parser should extract both the target and the visible text, which helps reveal disguised links. The input changes when the Parser extracts links |
+| Parser Increments 2 and 3 | Needed before real agents are useful: multipart, HTML, quoted-printable and base64 bodies cannot be read yet. Not part of the current milestone |
+| Parser coverage on our dataset | Not measured. Count how many emails give a readable body, before and after the Parser increments |
+| Email text that reaches the Orchestrator | Two ways exist: a Filter note can name the sender's domain, and a real agent may quote the email in its suspicions or findings. Review both when the prompts are designed |
+| Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |
