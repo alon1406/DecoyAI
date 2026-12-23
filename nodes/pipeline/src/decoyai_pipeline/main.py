@@ -6,8 +6,9 @@ Usage:
 Standard output holds only the file names and, under each one, what the user may see
 (UserOutput, as JSON). Notes and errors go to standard error, and never quote an email.
 
-Exit code: 0 = every file was analyzed, 1 = a file could not be read or the program
-could not start, 2 = wrong usage, 130 = stopped with Ctrl+C.
+Exit code: 0 = every file was analyzed, whatever the verdicts; 1 = a file could not be
+read, an email ended with an emergency result, or the program could not start;
+2 = wrong usage; 130 = stopped with Ctrl+C.
 """
 
 import asyncio
@@ -57,7 +58,8 @@ def main() -> int:
         # JSON in plain ASCII: line breaks and control characters in an explanation are
         # escaped, so it cannot imitate another result or control the terminal.
         print(json.dumps(to_user_output(run.final).model_dump(), indent=2))
-    return 1 if unreadable else 0
+    emergency = any(run.final.reason == "pipeline_error" for run in runs)
+    return 1 if unreadable or emergency else 0
 
 
 def _read_files(paths: list[str]) -> tuple[dict[int, bytes], dict[int, str]]:

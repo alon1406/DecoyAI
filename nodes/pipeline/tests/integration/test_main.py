@@ -1,6 +1,7 @@
 """Tests for the decoyai-pipeline command. The Filter is built in memory: no network."""
 
 import json
+import os
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
@@ -146,12 +147,36 @@ def test_unexpected_failure_shows_a_safe_result_and_no_details(run, monkeypatch)
         return real(raw)
     monkeypatch.setattr(intake, "parse", parse)
     code, results, out, err = run(GOOGLE, LISTED)
-    assert code == 0
+    assert code == 1
     assert verdicts(results) == [("legit_google.eml", "suspicious"),
                                  ("blacklisted_phishing.eml", "phishing")]
     assert "unexpected technical problem" in results[0][1]["explanation"]
     for text in (SECRET, "KeyError", "Traceback"):
         assert text not in out + err
+
+
+@pytest.mark.parametrize("decision, verdict", [
+    (SupervisorDecision(status="ok", action="finish", verdict="phishing"), "phishing"),
+    (SupervisorDecision(status="ok", action="finish", verdict="legitimate"), "legitimate"),
+    (SupervisorDecision(status="ok", action="finish", verdict="suspicious",
+                        uncertainty="conflicting_evidence"), "suspicious"),
+    (SupervisorDecision(status="not_implemented", action="finish"), "pending"),
+    (SupervisorDecision(status="failed", action="finish", error="KeyError"), "suspicious"),
+], ids=["phishing", "legitimate", "suspicious", "pending", "orchestrator failed"])
+def test_a_verdict_never_changes_the_exit_code(run, monkeypatch, decision, verdict):
+    """Only an emergency result does. A failed agent was handled inside the graph."""
+    async def orchestrator(given):
+        return decision
+    monkeypatch.setattr(cli, "PLACEHOLDERS", replace(PLACEHOLDERS, orchestrator=orchestrator))
+    code, results, _, _ = run(GOOGLE)
+    assert (code, results[0][1]["verdict"]) == (0, verdict)
+
+
+def test_unparsed_email_is_a_normal_result(run, tmp_path, monkeypatch):
+    too_big = tmp_path / "big.eml"
+    too_big.write_bytes(b"x" * (Limits().max_input_bytes + 1))
+    code, results, _, _ = run(too_big)
+    assert (code, results[0][1]["verdict"]) == (0, "suspicious")
 
 
 @pytest.mark.parametrize("rows, note", [
@@ -195,9 +220,41 @@ def test_explanation_cannot_imitate_output_or_control_the_terminal(run, monkeypa
     assert out.isascii() and "\x1b" not in out
 
 
-def test_strange_file_name_is_safe_to_print(run, tmp_path):
-    name = "bad\x1b[2J\u202e\u05d0.eml"
+# (part of a file name, how it is shown)
+STRANGE_NAMES = {
+    "escape sequence": ("\x1b[2J", "?[2J"),
+    "8-bit escape": ("\x9b2J", "?2J"),
+    "new line": ("a\n{}", "a?{}"),
+    "return": ("safe\rfake", "safe?fake"),
+    "backspace and bell": ("a\b\a", "a??"),
+    "right to left override": ("\u202egnp", "?gnp"),
+    "bytes that are not text": ("\udcff", "?"),
+    "Hebrew": ("\u05d0", "\u05d0"),
+}
+
+
+@pytest.mark.parametrize("name", STRANGE_NAMES)
+def test_control_characters_in_a_file_name_are_not_printed(run, name):
+    """With missing files, because not every system can create such a file."""
+    raw, shown = STRANGE_NAMES[name]
+    code, results, out, err = run(LISTED, f"x{raw}.eml")
+    assert (code, len(results)) == (1, 1)
+    assert err.startswith(f"error: x{shown}.eml could not be read (")
+    assert err.count("\n") == 1  # still one line
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not allow such a file name")
+def test_control_characters_in_the_name_of_a_real_file(run, tmp_path):
+    name = "bad\x1b[2J\n\u202e\u05d0.eml"
     (tmp_path / name).write_bytes(NO_FROM.read_bytes())
-    _, results, out, err = run(tmp_path / name, tmp_path / ("missing" + name))
-    assert results[0][0].endswith("bad?[2J?\u05d0.eml")
-    assert "\x1b" not in out + err and "\u202e" not in out + err
+    code, results, out, _ = run(tmp_path / name, LISTED)
+    assert code == 0
+    assert results[0][0].endswith("bad?[2J??\u05d0.eml")
+    assert verdicts(results)[1] == ("blacklisted_phishing.eml", "phishing")
+
+
+def test_file_name_that_the_terminal_cannot_show(monkeypatch):
+    class Terminal:
+        encoding = "cp1252"
+    monkeypatch.setattr(cli.sys, "stdout", Terminal())
+    assert cli._printable("a\u05d0.eml") == "a?.eml"
