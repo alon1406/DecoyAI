@@ -14,12 +14,13 @@ import pytest
 import requests
 
 from offline import update
-from offline.update import FeedError, download, parse_feed, run_update
+from offline.update import FeedError, download, parse_feed, read_part_count, run_update
 from phishfilter import db
 from phishfilter.lists import is_excluded
 
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
 SOURCE = update.SOURCES[0]
+PART_1 = SOURCE.part_url(1)
 DATA = Path(__file__).parent / "data"
 GOOD_FEED = (DATA / "feed_good.txt").read_bytes()
 GOOD_DOMAINS = {"evil-bank.example", "paypa1-login.example",
@@ -30,20 +31,40 @@ def checksum_file(content: bytes) -> bytes:
     return (hashlib.sha256(content).hexdigest() + "  phishing-domains-ACTIVE.txt\n").encode()
 
 
-class FakeFetch:
-    """Stands in for download(): serves fixed bytes per URL and records every request."""
+def manifest_file(*numbers: int) -> bytes:
+    return "".join(f"{SOURCE.list_name}{n}.txt\n" for n in numbers).encode()
 
-    def __init__(self, feed: bytes, checksum: bytes | None = None, error: Exception | None = None):
-        self.files = {SOURCE.url: feed,
-                      SOURCE.checksum_url: checksum if checksum is not None else checksum_file(feed)}
-        self.error = error
+
+def server_files(*parts: bytes, manifest: bytes | None = None,
+                 checksum: bytes | None = None) -> dict[str, bytes]:
+    """What upstream serves for a list made of these parts: URL -> bytes."""
+    if manifest is None:
+        manifest = manifest_file(*range(1, len(parts) + 1))
+    if checksum is None:
+        checksum = checksum_file(b"".join(parts))
+    return {SOURCE.manifest_url: manifest, SOURCE.checksum_url: checksum,
+            **{SOURCE.part_url(n): part for n, part in enumerate(parts, start=1)}}
+
+
+class FakeFetch:
+    """Stands in for download(): serves fixed bytes per URL, keeps the size limit,
+    and records every request."""
+
+    def __init__(self, *parts: bytes, manifest: bytes | None = None,
+                 checksum: bytes | None = None, error: Exception | None = None,
+                 error_at: str | None = None):
+        """error is raised for every URL, or only for error_at if that is given."""
+        self.files = server_files(*parts, manifest=manifest, checksum=checksum)
+        self.error, self.error_at = error, error_at
         self.requested: list[str] = []
 
     def __call__(self, url, dest, max_bytes):
         self.requested.append(url)
-        if self.error:
+        if self.error and self.error_at in (None, url):
             raise self.error
         assert url in self.files, "the update job asked for a URL that is not a source"
+        if len(self.files[url]) > max_bytes:
+            raise FeedError("file is larger than the limit")
         Path(dest).write_bytes(self.files[url])
 
 
@@ -110,7 +131,7 @@ def test_update_is_skipped_within_12_hours_without_network(conn):
 
     report = run_update(conn, now=NOW + timedelta(hours=13), fetch=fetch)
     assert report.updated
-    assert fetch.requested == [SOURCE.url, SOURCE.checksum_url]
+    assert fetch.requested == [SOURCE.manifest_url, SOURCE.checksum_url, PART_1]
 
 
 @pytest.mark.parametrize("error", [requests.ConnectionError("no network"),
@@ -154,6 +175,147 @@ def test_checksum_mismatch_touches_nothing(conn):
 def test_invalid_checksum_file_is_refused(conn, bad):
     report = run_update(conn, now=NOW, fetch=FakeFetch(GOOD_FEED, checksum=bad))
     assert not report.updated and "checksum file is not valid" in report.error
+
+
+# --- A list in several parts ---
+
+PARTS = (b"a.example\nb.example\n", b"c.example\n", b"d.example\n")
+PART_DOMAINS = [{"a.example", "b.example"}, {"c.example"}, {"d.example"}]
+
+
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_all_parts_are_downloaded_in_order_and_stored(conn, count):
+    fetch = FakeFetch(*PARTS[:count])
+    report = run_update(conn, now=NOW, fetch=fetch)
+    assert report.updated and report.error == ""
+    assert active_domains(conn) == set().union(*PART_DOMAINS[:count])
+    assert fetch.requested == [SOURCE.manifest_url, SOURCE.checksum_url,
+                               *(SOURCE.part_url(n) for n in range(1, count + 1))]
+
+
+def test_part_named_twice_in_the_manifest_is_downloaded_once(conn):
+    """The real manifest names part 1 twice (seen in 2026)."""
+    fetch = FakeFetch(*PARTS[:2], manifest=manifest_file(1, 1, 2))
+    assert run_update(conn, now=NOW, fetch=fetch).updated
+    assert fetch.requested.count(PART_1) == 1
+
+
+def test_parts_are_joined_by_number_not_by_manifest_order(conn):
+    ten = [f"d{n}.example\n".encode() for n in range(1, 11)]
+    fetch = FakeFetch(*ten, manifest=manifest_file(10, 2, 1, 3, 4, 5, 6, 7, 8, 9))
+    assert run_update(conn, now=NOW, fetch=fetch).updated   # 10 parts is the maximum
+    assert fetch.requested[2:] == [SOURCE.part_url(n) for n in range(1, 11)]
+
+
+def test_exact_bytes_are_kept_when_parts_are_joined(conn):
+    """No newline is added or changed at a border. A line cut in two is whole again."""
+    parts = (b"a.example\r\nsplit-", b"line.example\r\n\xff\x00\n", b"last.example")
+    assert run_update(conn, now=NOW, fetch=FakeFetch(*parts)).updated
+    assert active_domains(conn) == {"a.example", "split-line.example", "last.example"}
+
+
+@pytest.mark.parametrize("manifest, reason", [
+    (b"", "names no parts"),
+    (b"\n\n", "names no parts"),
+    (manifest_file(2), "gap"),
+    (manifest_file(1, 3), "gap"),
+    (manifest_file(*range(1, 12)), "too many parts"),
+    (b"<html>error page</html>", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE.txt\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-INACTIVE2.txt\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE2.adblock\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE02.txt\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE0.txt\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE-2.txt\n", "unexpected entry"),
+    (manifest_file(1) + b"phishing-domains-ACTIVE2.txt?x=1\n", "unexpected entry"),
+    (manifest_file(1) + b" phishing-domains-ACTIVE2.txt\n", "unexpected entry"),
+    (manifest_file(1) + "phishing-domains-ACTIVE\u0662.txt\n".encode(), "unexpected entry"),
+    (b"../phishing-domains-ACTIVE1.txt\n", "unexpected entry"),
+    (b"/etc/passwd\n", "unexpected entry"),
+    (b"https://never-open-this.example/phishing-domains-ACTIVE1.txt\n", "unexpected entry"),
+    (manifest_file(1) * 1000, "larger than the limit"),
+])
+def test_bad_manifest_is_refused_before_any_part_is_requested(conn, manifest, reason):
+    run_update(conn, now=NOW, fetch=FakeFetch(GOOD_FEED))
+    before = snapshot(conn)
+    fetch = FakeFetch(*PARTS, manifest=manifest)
+    report = run_update(conn, now=NOW + timedelta(hours=13), fetch=fetch)
+    assert not report.updated and reason in report.error
+    assert "phishing-domains" not in report.error      # no manifest text in the report
+    assert fetch.requested == [SOURCE.manifest_url]
+    assert snapshot(conn) == before
+
+
+def test_part_count_reads_windows_line_ends(tmp_path):
+    path = tmp_path / "manifest.txt"
+    path.write_bytes(manifest_file(1, 2).replace(b"\n", b"\r\n"))
+    assert read_part_count(path, SOURCE.list_name) == 2
+
+
+def test_invalid_checksum_file_is_refused_before_any_part_is_requested(conn):
+    fetch = FakeFetch(*PARTS, checksum=b"not-a-hash")
+    assert not run_update(conn, now=NOW, fetch=fetch).updated
+    assert fetch.requested == [SOURCE.manifest_url, SOURCE.checksum_url]
+
+
+# --- A failed update changes nothing ---
+
+def snapshot(conn) -> list[str]:
+    """The whole database as text: every domain, date and counter."""
+    return list(conn.iterdump())
+
+
+WHOLE = checksum_file(b"".join(PARTS))
+HTTP_404 = requests.HTTPError("404")
+FAILED_UPDATES = {
+    "manifest missing": lambda: FakeFetch(*PARTS, error=HTTP_404, error_at=SOURCE.manifest_url),
+    "checksum missing": lambda: FakeFetch(*PARTS, error=HTTP_404, error_at=SOURCE.checksum_url),
+    "first part missing": lambda: FakeFetch(*PARTS, error=HTTP_404, error_at=PART_1),
+    "last part missing": lambda: FakeFetch(*PARTS, error=HTTP_404, error_at=SOURCE.part_url(3)),
+    "connection lost in part 2": lambda: FakeFetch(
+        *PARTS, error=requests.ConnectionError("lost"), error_at=SOURCE.part_url(2)),
+    "manifest forgets the last part": lambda: FakeFetch(
+        *PARTS, manifest=manifest_file(1, 2), checksum=WHOLE),
+    "part cut short": lambda: FakeFetch(PARTS[0], PARTS[1][:-3], PARTS[2], checksum=WHOLE),
+    "part from another version": lambda: FakeFetch(
+        PARTS[0], b"newer.example\n", PARTS[2], checksum=WHOLE),
+    "parts swapped": lambda: FakeFetch(PARTS[0], PARTS[2], PARTS[1], checksum=WHOLE),
+    "empty list": lambda: FakeFetch(b"", b""),
+    "no valid domain": lambda: FakeFetch(b"<html>\n", b"not a domain\n"),
+    "disk full": lambda: FakeFetch(*PARTS, error=OSError("no space left"), error_at=PART_1),
+}
+
+
+@pytest.mark.parametrize("case", FAILED_UPDATES)
+def test_failed_update_leaves_the_database_exactly_as_it_was(conn, case):
+    run_update(conn, now=NOW, fetch=FakeFetch(GOOD_FEED))
+    before = snapshot(conn)
+    later = NOW + timedelta(days=31)     # even domains that are due to be removed stay
+    report = run_update(conn, now=later, fetch=FAILED_UPDATES[case]())
+    assert not report.updated and report.error
+    assert report.last_update == db.last_update(conn) == "2026-11-20T08:00:00Z"
+    assert snapshot(conn) == before
+
+
+def test_failed_database_write_is_rolled_back(conn):
+    """The write fails at its last step, after the domains were already inserted."""
+    run_update(conn, now=NOW, fetch=FakeFetch(GOOD_FEED))
+    conn.execute("CREATE TRIGGER fail_late BEFORE UPDATE ON feed_state "
+                 "BEGIN SELECT RAISE(ABORT, 'write failed'); END")
+    conn.commit()
+    before = snapshot(conn)
+    report = run_update(conn, now=NOW + timedelta(hours=13), fetch=FakeFetch(*PARTS))
+    assert not report.updated and "write failed" in report.error
+    assert snapshot(conn) == before
+
+
+def test_update_works_again_after_a_failure_without_waiting_12_hours(conn):
+    run_update(conn, now=NOW, fetch=FakeFetch(*PARTS))
+    later = NOW + timedelta(hours=13)
+    broken = FakeFetch(*PARTS, error=HTTP_404, error_at=SOURCE.part_url(2))
+    assert not run_update(conn, now=later, fetch=broken).updated
+    report = run_update(conn, now=later + timedelta(minutes=1), fetch=FakeFetch(*PARTS))
+    assert report.updated and report.last_update == "2026-11-20T21:01:00Z"
 
 
 # --- Parsing and exclusions ---
@@ -219,25 +381,50 @@ class FakeGet:
         return [url for url, _ in self.calls]
 
 
-def test_full_update_requests_only_the_two_source_urls(conn, monkeypatch):
-    """Runs the REAL download() on a feed full of domains and URLs.
-    The only requests made must be the list file and its checksum."""
-    fake = FakeGet({SOURCE.url: FakeResponse(body=GOOD_FEED),
-                    SOURCE.checksum_url: FakeResponse(body=checksum_file(GOOD_FEED))})
+def fake_server(monkeypatch, *parts: bytes) -> FakeGet:
+    """The real download() talks to this instead of the network."""
+    fake = FakeGet({url: FakeResponse(body=body) for url, body in server_files(*parts).items()})
     monkeypatch.setattr(update.requests, "get", fake)
+    return fake
+
+
+def test_full_update_requests_only_the_source_urls(conn, monkeypatch):
+    """Runs the REAL download() on a feed full of domains and URLs.
+    The only requests made must be the manifest, the checksum and the parts."""
+    fake = fake_server(monkeypatch, GOOD_FEED, b"second-part.example\n")
 
     report = run_update(conn, now=NOW)            # real download()
     assert report.updated
-    assert fake.urls == [SOURCE.url, SOURCE.checksum_url]
+    folder = ("https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/"
+              "refs/heads/master/phishing-domains-ACTIVE/")
+    assert fake.urls == [folder + "phishing-domains-ACTIVE.manifest.txt",
+                         SOURCE.checksum_url,
+                         folder + "phishing-domains-ACTIVE1.txt",
+                         folder + "phishing-domains-ACTIVE2.txt"]
     for url in fake.urls:                         # no listed domain appears in any request
         assert not any(domain in url for domain in GOOD_DOMAINS | {"visit-me.example",
                                                                   "never-open-this.example"})
 
 
+@pytest.mark.parametrize("limit, updated, parts_requested", [
+    (30, True, 3),     # 10 + 10 + 10 bytes: exactly the limit
+    (29, False, 3),    # every part is small enough, but not all of them together
+    (15, False, 2),    # stops in part 2, so part 3 is never requested
+])
+def test_size_limit_covers_all_parts_together(conn, monkeypatch, limit, updated, parts_requested):
+    monkeypatch.setattr(update, "MAX_FEED_BYTES", limit)
+    fake = fake_server(monkeypatch, b"a.example\n", b"b.example\n", b"c.example\n")
+    report = run_update(conn, now=NOW)            # real download()
+    assert report.updated is updated
+    assert ("larger than the limit" in report.error) is not updated
+    assert len(fake.urls) == 2 + parts_requested
+    assert len(active_domains(conn)) == (3 if updated else 0)
+
+
 def test_download_uses_safe_request_options(tmp_path, monkeypatch):
-    fake = FakeGet({SOURCE.url: FakeResponse(body=b"a.example\n")})
+    fake = FakeGet({PART_1: FakeResponse(body=b"a.example\n")})
     monkeypatch.setattr(update.requests, "get", fake)
-    download(SOURCE.url, tmp_path / "f", 1000)
+    download(PART_1, tmp_path / "f", 1000)
     _, options = fake.calls[0]
     assert options["verify"] is True             # certificate always checked
     assert options["allow_redirects"] is False   # redirects only by our own rules
@@ -256,57 +443,58 @@ def test_download_refuses_non_https_before_any_request(tmp_path, monkeypatch, ur
 
 
 def test_download_refuses_redirect_to_another_host(tmp_path, monkeypatch):
-    fake = FakeGet({SOURCE.url: FakeResponse(302, location="https://elsewhere.example/feed.txt")})
+    fake = FakeGet({PART_1: FakeResponse(302, location="https://elsewhere.example/feed.txt")})
     monkeypatch.setattr(update.requests, "get", fake)
     with pytest.raises(FeedError, match="different host"):
-        download(SOURCE.url, tmp_path / "f", 1000)
-    assert fake.urls == [SOURCE.url]              # the other host was never contacted
+        download(PART_1, tmp_path / "f", 1000)
+    assert fake.urls == [PART_1]              # the other host was never contacted
 
 
 def test_download_refuses_redirect_to_http(tmp_path, monkeypatch):
-    same_host_http = "http://" + urlparse(SOURCE.url).hostname + "/latest/x.txt"
-    fake = FakeGet({SOURCE.url: FakeResponse(302, location=same_host_http)})
+    same_host_http = "http://" + urlparse(PART_1).hostname + "/latest/x.txt"
+    fake = FakeGet({PART_1: FakeResponse(302, location=same_host_http)})
     monkeypatch.setattr(update.requests, "get", fake)
     with pytest.raises(FeedError, match="https"):
-        download(SOURCE.url, tmp_path / "f", 1000)
-    assert fake.urls == [SOURCE.url]
+        download(PART_1, tmp_path / "f", 1000)
+    assert fake.urls == [PART_1]
 
 
 def test_download_follows_redirect_on_the_same_host(tmp_path, monkeypatch):
-    moved = "https://" + urlparse(SOURCE.url).hostname + "/latest/moved.txt"
-    fake = FakeGet({SOURCE.url: FakeResponse(301, location="/latest/moved.txt"),
+    moved = "https://" + urlparse(PART_1).hostname + "/latest/moved.txt"
+    fake = FakeGet({PART_1: FakeResponse(301, location="/latest/moved.txt"),
                     moved: FakeResponse(body=b"a.example\n")})
     monkeypatch.setattr(update.requests, "get", fake)
-    download(SOURCE.url, tmp_path / "f", 1000)
-    assert fake.urls == [SOURCE.url, moved]
+    download(PART_1, tmp_path / "f", 1000)
+    assert fake.urls == [PART_1, moved]
     assert (tmp_path / "f").read_bytes() == b"a.example\n"
 
 
 def test_download_stops_after_too_many_redirects(tmp_path, monkeypatch):
-    fake = FakeGet({SOURCE.url: FakeResponse(302, location=SOURCE.url)})
+    fake = FakeGet({PART_1: FakeResponse(302, location=PART_1)})
     monkeypatch.setattr(update.requests, "get", fake)
     with pytest.raises(FeedError, match="too many redirects"):
-        download(SOURCE.url, tmp_path / "f", 1000)
+        download(PART_1, tmp_path / "f", 1000)
     assert len(fake.calls) == update.MAX_REDIRECTS + 1
 
 
 def test_download_stops_when_file_is_too_large(tmp_path, monkeypatch):
-    fake = FakeGet({SOURCE.url: FakeResponse(body=b"x" * 5000)})
+    fake = FakeGet({PART_1: FakeResponse(body=b"x" * 5000)})
     monkeypatch.setattr(update.requests, "get", fake)
     with pytest.raises(FeedError, match="larger than the limit"):
-        download(SOURCE.url, tmp_path / "f", 1000)
+        download(PART_1, tmp_path / "f", 1000)
 
 
 def test_download_raises_on_http_error(tmp_path, monkeypatch):
-    fake = FakeGet({SOURCE.url: FakeResponse(404)})
+    fake = FakeGet({PART_1: FakeResponse(404)})
     monkeypatch.setattr(update.requests, "get", fake)
     with pytest.raises(requests.HTTPError):
-        download(SOURCE.url, tmp_path / "f", 1000)
+        download(PART_1, tmp_path / "f", 1000)
 
 
 def test_sources_are_https_only():
     for source in update.SOURCES:
-        assert source.url.startswith("https://")
+        assert source.manifest_url.startswith("https://")
+        assert source.part_url(1).startswith("https://")
         assert source.checksum_url.startswith("https://")
 
 
