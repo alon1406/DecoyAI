@@ -98,6 +98,22 @@ def test_list_never_downloaded_is_reported():
     assert any("never downloaded" in note for note in result.limitations)
 
 
+# --- Availability ---
+
+@pytest.mark.parametrize("last_update", [None, LAST_UPDATE])
+@pytest.mark.parametrize("update_failed", [False, True])
+def test_available_depends_only_on_having_domains(last_update, update_failed):
+    """Not on the age of the list, and not on whether the last update worked."""
+    assert Filter([("evil.com", "phishing_database")], last_update, update_failed).available
+    assert not Filter([], last_update, update_failed).available
+
+
+def test_empty_list_does_not_claim_that_anything_was_checked():
+    result = run_check(Filter([], LAST_UPDATE), "a.com")
+    assert result.checked == []
+    assert any("it is empty" in note for note in result.limitations)
+
+
 # --- Building from the database ---
 
 def test_from_db_loads_active_domains_and_last_update():

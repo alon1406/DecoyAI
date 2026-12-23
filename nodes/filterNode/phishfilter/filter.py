@@ -44,9 +44,20 @@ class Filter:
         """Build the Filter once at startup from the local database."""
         return cls(db.load_active(conn), db.last_update(conn), update_failed)
 
+    @property
+    def available(self) -> bool:
+        """True if there is at least one active domain to compare with.
+
+        If False, "not_detected" means "could not check", so callers must look
+        here before they rely on check(). This says nothing about the age of the
+        list or about the last update: an old list is still available.
+        """
+        return bool(self._sources)
+
     def check(self, email: ParsedEmail) -> FilterResult:
         """Look up the sender domain. Never raises, never reads anything else."""
-        result = FilterResult(decision="not_detected", checked=[CHECKED],
+        result = FilterResult(decision="not_detected",
+                              checked=[CHECKED] if self.available else [],
                               limitations=self._limitations())
         domain = normalize_domain(email.sender_domain)
         if not domain:
@@ -84,6 +95,9 @@ class Filter:
             notes.append("the phishing-domain list was never downloaded, so the list is empty")
         else:
             notes.append(f"phishing-domain list last updated {self._last_update} (UTC)")
+            if not self.available:
+                notes.append("the phishing-domain list has no active domains left, so it is empty")
         if self._update_failed:
-            notes.append("the list update failed at startup, so older data is used")
+            notes.append("the list update failed at startup"
+                         + (", so older data is used" if self.available else ""))
         return notes

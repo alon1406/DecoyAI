@@ -33,8 +33,13 @@ def store_old_data(db_path, hours_ago=13):
     conn.close()
 
 
+def offline_fetch():
+    return FakeFetch(b"", error=requests.ConnectionError("down"))
+
+
 def test_successful_update_then_filter_stops_listed_domain(db_path):
     the_filter, report = start_filter(db_path, fetch=FakeFetch(GOOD_FEED))
+    assert the_filter.available
     assert report.updated and report.error == ""
     assert check(the_filter, "evil-bank.example").decision == "phishing"
     assert not has_note(check(the_filter, "a.com"), FAILED_NOTE)
@@ -42,20 +47,48 @@ def test_successful_update_then_filter_stops_listed_domain(db_path):
 
 def test_failed_update_keeps_old_data_and_says_so(db_path):
     store_old_data(db_path)
-    the_filter, report = start_filter(db_path, fetch=FakeFetch(b"", error=requests.ConnectionError("down")))
+    the_filter, report = start_filter(db_path, fetch=offline_fetch())
     assert not report.updated and report.error
+    assert the_filter.available          # an old list can still be used
     result = check(the_filter, "old-evil.example")
     assert result.decision == "phishing"
     assert has_note(result, FAILED_NOTE)
 
 
-def test_first_start_without_network_gives_an_empty_filter(db_path):
-    the_filter, report = start_filter(db_path, fetch=FakeFetch(b"", error=requests.ConnectionError("down")))
+def test_first_start_without_network_gives_an_unavailable_filter(db_path):
+    the_filter, report = start_filter(db_path, fetch=offline_fetch())
     assert report.error and report.last_update is None
+    assert not the_filter.available
     result = check(the_filter, "evil-bank.example")
-    assert result.decision == "not_detected"
+    assert result.checked == []          # nothing was compared
     assert has_note(result, "never downloaded")
     assert has_note(result, FAILED_NOTE)
+    assert not has_note(result, "older data is used")   # there is no older data
+
+
+def test_expired_list_without_network_gives_an_unavailable_filter(db_path):
+    store_old_data(db_path, hours_ago=31 * 24)          # domains are kept for 30 days
+    the_filter, report = start_filter(db_path, fetch=offline_fetch())
+    assert report.error and report.last_update          # there was an update once
+    assert not the_filter.available
+    result = check(the_filter, "old-evil.example")
+    assert result.checked == []
+    assert has_note(result, "no active domains left")
+    assert not has_note(result, "older data is used")
+
+
+def test_old_list_that_has_not_expired_is_still_available(db_path):
+    store_old_data(db_path, hours_ago=29 * 24)
+    the_filter, _ = start_filter(db_path, fetch=offline_fetch())
+    assert the_filter.available
+    assert check(the_filter, "old-evil.example").decision == "phishing"
+
+
+def test_filter_becomes_available_again_when_the_source_returns(db_path):
+    first, _ = start_filter(db_path, fetch=offline_fetch())
+    second, report = start_filter(db_path, fetch=FakeFetch(GOOD_FEED))
+    assert not first.available
+    assert report.updated and second.available
 
 
 def test_second_start_within_12_hours_does_not_download(db_path):
