@@ -89,7 +89,7 @@ Do not assume an answer to these.
 | Age of the upstream list | The Filter knows when it downloaded the list, not when upstream last changed it. Recorded as a known limitation, for future consideration |
 | Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
 | Other Filter source concerns | Checksum timing and trust in the upstream account: known limitations in [filter/instructions.md](filter/instructions.md), for future consideration |
-| Platforms | Tested only on Linux with Python 3.12. Windows and Python 3.14 are checked before the merge |
+| Platforms | Tested on Linux with Python 3.12 and 3.14. Windows is checked by the team before the merge, with the steps in the [project README](../README.md) |
 | Shape of a link for the agents | Only the target is passed today. The Parser should extract both the target and the visible text, which helps reveal disguised links. The input changes when the Parser extracts links |
 | Parser Increments 2 and 3 | Needed before real agents are useful: multipart, HTML, quoted-printable and base64 bodies cannot be read yet. Not part of the current milestone |
 | Parser coverage on our dataset | Not measured. Count how many emails give a readable body, before and after the Parser increments |

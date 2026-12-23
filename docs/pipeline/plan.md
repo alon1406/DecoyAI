@@ -14,8 +14,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 2 | Contracts, State and agent inputs | Done, approved 2026-12-23 |
 | 3 | Placeholder agents and safe calls | Done, approved 2026-12-23 |
 | 4 | Complete graph | Done, approved 2026-12-23 |
-| 5 | Async execution and command line | Awaiting review |
-| 6 | End-to-end validation | Not started |
+| 5 | Async execution and command line | Done, approved 2026-12-23 |
+| 6 | End-to-end validation | Awaiting review |
 | 7 | Documentation and cleanup | Not started |
 | 8 | Final review and merge preparation | Not started |
 
@@ -226,17 +226,17 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 6: End-to-end validation
 - **Objective:** prove that the whole system matches the design.
-- **Files:** integration tests, the generated diagram in `docs/pipeline/architecture.md`.
+- **Files:** integration tests, the generated diagram in `docs/pipeline/architecture.md`, the exit code in `main.py`, the validation steps in the root `README.md`, and a root `.gitignore` for virtual environments.
 - **Approach:** clean install, real run with `start_filter()`, Mermaid diagram generated from the graph.
 - **Expected behavior:** as in [architecture.md](architecture.md) and in End-to-end verification below.
 - **Validation:** a test compares nodes and edges with the approved list; replacing a placeholder needs no change in `graph/`.
 - **Depends on:** Stage 5.
-- **Done when:** End-to-end verification passes on Linux. The Windows steps are written down in Stage 7, for the team to perform before the merge.
+- **Done when:** End-to-end verification passes on Linux. The Windows and Python 3.14 steps are in the root `README.md`, for the team to perform before the merge.
 
 ### Stage 7: Documentation and cleanup
 - **Objective:** documents that describe the system as it is, with one authority per topic.
 - **Files:** the remaining documents in Document classification, both READMEs, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (decide whether to keep it).
-- **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. Write the Windows validation checklist (PowerShell install, tests, run, expected results) in the root `README.md`.
+- **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. The Windows validation checklist was written in Stage 6.
 - **Expected behavior:** no functional change.
 - **Validation:** documented commands are run exactly as written; links work; no topic has two authorities; no Hebrew remains in active documents, code or output, except the Parser's encoding test.
 - **Depends on:** Stage 6.
@@ -292,20 +292,32 @@ Each PDF is read before it is moved. No document is proposed for deletion. Archi
 4. A file over 25 MiB gives `suspicious` with `parse_failed`.
 5. The generated Mermaid diagram matches `architecture.md`.
 
+**Result, 2026-12-23, commit `a2eb9f0`, in a new clone on Linux:** all five passed.
+
+| Suite | Python 3.12.3 | Python 3.14.11 |
+|---|---|---|
+| Parser | 129 passed, 13 skipped (they need private emails) | the same |
+| Filter | 231 passed | the same |
+| Pipeline | 344 passed | the same |
+
+With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
+
 ## Definition of done for the milestone
 
-- [ ] The project installs in a clean environment
-- [ ] Existing Parser and Filter functionality is preserved
-- [ ] The approved architecture is implemented and every execution path works
-- [ ] Placeholder agents can be replaced without changing the graph
-- [ ] The two analysts run in parallel, and L1 runs once after both
-- [ ] L2 cannot create an infinite loop
-- [ ] Error handling is consistent, and one failed email does not affect the others
-- [ ] The user-facing output contains only the verdict and the explanation
-- [ ] All automated tests pass
-- [ ] The generated graph diagram matches the implementation and `architecture.md`
+The checked items were verified in Stage 6 and are checked again in Stage 8.
+
+- [x] The project installs in a clean environment
+- [x] Existing Parser and Filter functionality is preserved
+- [x] The approved architecture is implemented and every execution path works
+- [x] Placeholder agents can be replaced without changing the graph
+- [x] The two analysts run in parallel, and L1 runs once after both
+- [x] L2 cannot create an infinite loop
+- [x] Error handling is consistent, and one failed email does not affect the others
+- [x] The user-facing output contains only the verdict and the explanation
+- [x] All automated tests pass
+- [x] The generated graph diagram matches the implementation and `architecture.md`
 - [ ] Documentation is accurate, with one authority per topic
-- [ ] No secrets, virtual environments, temporary files or private email data are committed
+- [x] No secrets, virtual environments, temporary files or private email data are committed
 - [ ] The Windows checklist was performed by the team, and the project was tested on Python 3.14
 - [ ] Both developers can explain the system
 - [ ] The branch is ready for a final code review
