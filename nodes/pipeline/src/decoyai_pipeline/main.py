@@ -20,7 +20,8 @@ def main() -> int:
 
     the_filter, report = start_filter()  # ONCE, before the graph
     if report.error:
-        print(f"note: list update failed, using the old list ({report.error})")
+        used = "using the old list" if the_filter.available else "and there is no usable list"
+        print(f"note: list update failed, {used} ({report.error})")
 
     app = build_graph(the_filter)
 
@@ -30,6 +31,8 @@ def main() -> int:
     print("parser status:", state["parsed"].status)
     if "filter_result" in state:
         print("filter decision:", state["filter_result"].decision)
+    elif "filter_error" in state:
+        print(f"filter decision: (could not check: {state['filter_error']})")
     else:
         print("filter decision: (filter did not run)")
     print(json.dumps(state["final"], indent=2, ensure_ascii=False))

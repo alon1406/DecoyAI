@@ -40,10 +40,13 @@ def email_from(sender: str | None) -> bytes:
 STOPPED = "Filter: PHISHING -> stopped"
 NEXT = "Filter: not phishing -> next stage"
 PARSER_FAILED = "Parser failed -> suspicious, Filter did not run"
+UNAVAILABLE = "Filter: could not check -> next stage"
 
 
 def outcome(state: dict) -> str:
     """Which path the email really took, in the same words as above."""
+    if "filter_error" in state:
+        return UNAVAILABLE
     if "filter_result" not in state:
         return PARSER_FAILED
     if state["filter_result"].decision == "phishing":
@@ -86,6 +89,41 @@ def test_no_from_continues_with_empty_limitation(app, record):
     assert result.decision == "not_detected"
     assert has_empty_note
     assert state["final"]["verdict"] == "pending"
+
+
+# ---------- a Filter with no usable list ----------
+
+@pytest.mark.parametrize("last_update", [None, "2026-11-01T00:00:00Z"],
+                         ids=["never downloaded", "expired"])
+def test_unavailable_filter_is_recorded_and_the_email_continues(record, last_update):
+    app = build_graph(Filter([], last_update, update_failed=True))
+    state = app.invoke({"raw": email_from("security@evil-login.com")})
+    record("Filter with an empty list", UNAVAILABLE, outcome(state))
+    assert state["filter_error"] == "FilterUnavailable"
+    assert "filter_result" not in state      # never a "not_detected" result
+    assert state["final"]["verdict"] == "pending"
+    assert any("not checked" in note for note in state["final"]["limitations"])
+
+
+def test_old_list_after_a_failed_update_still_works(record):
+    app = build_graph(Filter(LISTED, "2026-12-12T00:00:00Z", update_failed=True))
+    state = app.invoke({"raw": email_from("security@evil-login.com")})
+    record("Filter with an old list", STOPPED, outcome(state))
+    assert "filter_error" not in state
+    assert state["final"]["verdict"] == "phishing"
+
+
+def test_working_filter_records_no_error_and_no_limitation(app):
+    state = app.invoke({"raw": email_from("friend@gmail.com")})
+    assert "filter_error" not in state
+    assert "limitations" not in state["final"]
+
+
+def test_parser_failure_stays_a_parser_failure_without_a_list():
+    app = build_graph(Filter([], None))
+    state = app.invoke({"raw": b"x" * (25 * 1024 * 1024 + 1)})
+    assert "filter_error" not in state       # the Filter was not asked
+    assert state["final"]["decided_by"] == "parser"
 
 
 # ---------- sample .eml files in tests/data (synthetic, no links) ----------

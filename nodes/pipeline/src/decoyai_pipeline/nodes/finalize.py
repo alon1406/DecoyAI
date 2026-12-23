@@ -23,7 +23,12 @@ def filter_stop(state: State) -> dict:
 
 
 def agents_pending(state: State) -> dict:
-    return {"final": {
+    final = {
         "verdict": "pending",
         "decided_by": "none yet",
-    }}
+    }
+    if "filter_error" in state:
+        final["limitations"] = [
+            "The sender domain was not checked: the phishing-domain list was unavailable."
+        ]
+    return {"final": final}

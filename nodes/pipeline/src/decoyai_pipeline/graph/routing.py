@@ -10,6 +10,7 @@ def after_parser(state: State) -> str:
 
 
 def after_filter(state: State) -> str:
-    if state["filter_result"].decision == "phishing":
+    result = state.get("filter_result")  # missing if the Filter could not check
+    if result is not None and result.decision == "phishing":
         return "filter_stop"
     return "agents_pending"
