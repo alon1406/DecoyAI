@@ -10,8 +10,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 |---|---|---|
 | 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
 | 1 | Structure and packaging | Done, approved 2026-12-23 |
-| 1.5 | Filter data source repair | Awaiting review |
-| 2 | Contracts, State and agent inputs | Not started |
+| 1.5 | Filter data source repair | Done, approved 2026-12-23 |
+| 2 | Contracts, State and agent inputs | Awaiting review |
 | 3 | Placeholder agents and safe calls | Not started |
 | 4 | Complete graph | Not started |
 | 5 | Async execution and command line | Not started |

@@ -10,8 +10,8 @@ Updated: 2026-12-23
 |---|---|---|---|
 | Pipeline | `nodes/pipeline` | Parser and Filter connected in LangGraph. Pipeline Foundation in progress | See [pipeline/plan.md](pipeline/plan.md) |
 | Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (HTML text and links), after the current milestone |
-| Filter | `nodes/filterNode` | Done. List download repaired in Stage 1.5, awaiting review | See [pipeline/plan.md](pipeline/plan.md) |
-| Agents and Orchestrator | - | Placeholders only, part of the current milestone | Real agents, after the current milestone |
+| Filter | `nodes/filterNode` | Done. List download repaired in Stage 1.5 | - |
+| Agents and Orchestrator | - | Contracts and inputs defined (Stage 2, awaiting review). Placeholders come next | Real agents, after the current milestone |
 | UI (mock mail client) | - | Not started | - |
 
 ## One authority per topic

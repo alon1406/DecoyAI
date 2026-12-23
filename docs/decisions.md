@@ -25,6 +25,9 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Filter availability | `Filter.available` is true when at least one active domain is loaded. A Filter with no usable list is a processing limitation, never a clean check. Availability is separate from a failed update and from the age of the list |
 | Skipped L1 | `skipped` status, for verification only; `verification_round` stays 0 |
 | Agents | Async functions injected through `Agents`, each with its own input model |
+| `error` and status | `error` is required for `failed` and `timeout`, and only for them |
+| Final verdict and reason | Each reason allows only its approved verdicts, so a failure can never become `legitimate` |
+| Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
 | Run identity | `email_id` is created exactly once per run and kept in emergency results |
 | Concurrency | One constant, `MAX_CONCURRENT_EMAILS`, default 3, also a parameter |
@@ -78,4 +81,7 @@ Do not assume an answer to these.
 | Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
 | Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. Kept open for the real-agents phase (Phase C). No timeout is enforced before then |
 | Age of the upstream list | The Filter knows when it downloaded the list, not when upstream last changed it. Recorded as a known limitation, for future consideration |
-| Lines the Filter skips | The live check of 2026-12-23 showed how many upstream lines the current rules skip, and why. See [filter/instructions.md](filter/instructions.md). The rules do not change without a decision |
+| Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
+| Other Filter source concerns | Checksum timing and trust in the upstream account: known limitations in [filter/instructions.md](filter/instructions.md), for future consideration |
+| Platforms | Tested only on Linux with Python 3.12. Windows and Python 3.14 are checked before the merge |
+| Shape of a link for the agents | Only the target is passed today. Whether agents also need the visible text is decided when the Parser extracts links |

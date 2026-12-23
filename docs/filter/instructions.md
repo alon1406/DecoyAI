@@ -59,6 +59,8 @@ Any failure leaves the database exactly as it was, including the time of the las
 | **Accepted and stored** | **362,407** | **362,407** |
 | Unexplained difference | 0 | 0 |
 
+The excluded lines are under `vercel.app` (10,949), `github.io` (7,497), `netlify.app` (3,901), `blogspot.com` (1,857), `azurewebsites.net` (710) and `sites.google.com` (1). The exclusion policy stays as it is; see the open decisions below.
+
 Of the invalid lines, 5,466 are IPv4 addresses, 515 are host names with an underscore, 89 have other characters and 9 have a label over 63 characters.
 
 ## Decisions log (Filter)
@@ -84,6 +86,7 @@ Of the invalid lines, 5,466 are IPv4 addresses, 515 are host names with an under
 - Which Parser header `sender_domain` comes from (`From` or the real sending server). To agree with Daniel.
 - If the system runs continuously for more than 12 hours, whether to check for a list update again while running. To decide in Stage 5.
 - Whether to add free hosting services seen in the real list (`pages.dev`, `web.app`, `appspot.com`, `duckdns.org`) to `SHARED_HOSTING`.
+- Whether a listed subdomain of a shared-hosting provider should be treated differently from the provider's own domain. To consider in Phase C with the Verification agent (see `docs/decisions.md`). Until then the exclusion policy does not change.
 - Whether the final output keeps a numeric confidence score (the approved architecture uses verbal summaries only). To confirm with the supervisor.
 
 ## How to run the Filter's tests (moved from the root file)
