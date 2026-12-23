@@ -33,11 +33,31 @@ Some Parser tests need private sample emails and are skipped when those are miss
 
 ```bash
 decoyai-pipeline mail.eml
+decoyai-pipeline first.eml second.eml third.eml
 ```
+
+Up to three emails are analyzed at the same time. For each file, the output has its name and the result:
+
+```
+first.eml
+{
+  "verdict": "pending",
+  "explanation": "The email was not classified, because the analysis agents are not implemented yet."
+}
+```
+
+Results go to standard output. Notes and errors, such as a file that could not be read, go to standard error and do not stop the other files. PowerShell does not expand `*.eml`, so name the files.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every file was analyzed |
+| 1 | A file could not be read, or the Filter could not start |
+| 2 | No file was given |
+| 130 | Stopped with Ctrl+C |
 
 There are synthetic sample emails in `nodes/pipeline/tests/data/`.
 
-The first run downloads the phishing-domain list (about 11 MB), and later runs refresh it at most once every 12 hours. If the download fails, the Filter keeps using the last valid list. If there is no usable list, the output says that the Filter could not check, and the email still continues.
+The first run downloads the phishing-domain list (about 11 MB), and later runs refresh it at most once every 12 hours. If the download fails, the Filter keeps using the last valid list. If there is no usable list, a note says that sender domains are not checked, and the emails are still analyzed.
 
 To check the real download separately, in a temporary database, run this in `nodes/filterNode`:
 

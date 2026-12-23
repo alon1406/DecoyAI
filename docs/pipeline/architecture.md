@@ -184,7 +184,12 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 
 - Emails run concurrently, up to `MAX_CONCURRENT_EMAILS` (default 3, one constant that can also be passed as a parameter).
 - Every result belongs to its own run, and one failed email does not affect the others.
-- The Filter is loaded once at startup, outside the graph, and passed to `build_graph`.
+- The Filter is loaded once at startup, outside the graph, and passed to `build_graph`. The compiled graph is used for every email.
+- `run_email(graph, raw)` is the wrapper of one run. It creates the `email_id`, starts a new State, and returns an `EmailRun`: the `FinalResult` and the duration in seconds. If anything escapes the graph, or the graph ends without a valid result for this run, it returns an emergency result with the same `email_id` and only the exception class name.
+- `run_batch(graph, emails, max_concurrent)` returns the results in the order of the emails, in whatever order they finish. The duration of a run does not include the wait for a free place.
+- Cancelling is not a failed email, so it is passed on.
+
+**Command line.** `decoyai-pipeline a.eml b.eml` prints, for each file, its name and its `UserOutput` as JSON in plain ASCII, so an explanation cannot imitate other output or control the terminal. Notes and errors go to standard error, with exception class names only. A file that cannot be read is reported there, and the other files are still analyzed.
 
 ## 9. Security
 
@@ -194,6 +199,7 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 - The Filter reads only the sender domain, so text in an email cannot influence it.
 - No email content is sent to external services for the blacklist check (NFR 4.4.1).
 - Logs, errors and committed test data never contain real email content.
+- LangGraph can send the whole State, with the raw email, to the LangSmith service when `LANGSMITH_TRACING` is set on a computer. `run_email` always switches this off.
 
 ## 10. Project constraints (initiation document)
 

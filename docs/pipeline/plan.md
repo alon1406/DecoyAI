@@ -13,8 +13,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 1.5 | Filter data source repair | Done, approved 2026-12-23 |
 | 2 | Contracts, State and agent inputs | Done, approved 2026-12-23 |
 | 3 | Placeholder agents and safe calls | Done, approved 2026-12-23 |
-| 4 | Complete graph | Awaiting review |
-| 5 | Async execution and command line | Not started |
+| 4 | Complete graph | Done, approved 2026-12-23 |
+| 5 | Async execution and command line | Awaiting review |
 | 6 | End-to-end validation | Not started |
 | 7 | Documentation and cleanup | Not started |
 | 8 | Final review and merge preparation | Not started |

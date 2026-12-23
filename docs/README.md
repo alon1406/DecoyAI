@@ -8,10 +8,10 @@ Updated: 2026-12-23
 
 | Part | Code | State | Next |
 |---|---|---|---|
-| Pipeline | `nodes/pipeline` | The complete graph runs, with placeholder agents. Pipeline Foundation in progress | See [pipeline/plan.md](pipeline/plan.md) |
+| Pipeline | `nodes/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation in progress | See [pipeline/plan.md](pipeline/plan.md) |
 | Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (HTML text and links), after the current milestone |
 | Filter | `nodes/filterNode` | Done. List download repaired in Stage 1.5 | - |
-| Agents and Orchestrator | - | Placeholder agents, connected to the complete graph (Stage 4, awaiting review) | Real agents, after the current milestone |
+| Agents and Orchestrator | - | Placeholder agents, connected to the complete graph | Real agents, after the current milestone |
 | UI (mock mail client) | - | Not started | - |
 
 ## One authority per topic

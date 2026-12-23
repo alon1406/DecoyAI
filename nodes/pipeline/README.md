@@ -11,19 +11,19 @@ Install, test and run commands are in the [project README](../../README.md). The
 | `contracts/` | Shared data: `state.py` (the State), `inputs.py` (what each agent receives), `results.py` (what agents and the pipeline return) |
 | `adapters/` | Turn State data into the input a component expects: `filter_input.py`, `agent_inputs.py` (the only place that decides what an agent sees) |
 | `agents/` | `interfaces.py` (what an agent looks like, and `Agents`), `placeholders.py` (agents that answer `not_implemented`) |
-| `execution/` | `safe_call.py`: call an agent and always get a valid result |
+| `execution/` | `safe_call.py`: call an agent and always get a valid result. `runner.py`: run one email or a batch, and always get a result per email |
 | `nodes/` | LangGraph node functions: `intake.py` (Parser and Filter), `analysis.py` (both analysts), `verification.py` (L1 and L2), `orchestrator.py`, `finalize.py` (final result and explanations) |
 | `graph/` | `builder.py` builds the graph; `routing.py` names the next node |
 | `tests/unit/` | One module at a time |
 | `tests/integration/` | The whole graph |
 | `tests/data/` | Synthetic sample emails. Never add real ones |
 
-All code is under `src/decoyai_pipeline/`. The graph is run with `ainvoke`, because the agents are async.
+All code is under `src/decoyai_pipeline/`. Run emails with `run_email` or `run_batch`, never with the graph directly: they isolate failures and keep emails out of outside tracing.
 
 ## Import rules
 
 ```
-main      -> graph, contracts
+main      -> graph, execution, agents, contracts
 graph     -> nodes, agents, contracts
 nodes     -> adapters, execution, agents, contracts
 agents    -> contracts

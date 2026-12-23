@@ -28,6 +28,9 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | `error` and status | `error` is required for `failed` and `timeout`, and only for them |
 | Final verdict and reason | Each reason allows only its approved verdicts, so a failure that prevents a decision can never become `legitimate`. A partial failure does not overrule a decision the Orchestrator still made |
 | Agent calls | Every agent call goes through `safe_call`: always a valid result, one attempt, only the exception class name is kept |
+| Duration | Kept in `EmailRun`, next to the `FinalResult`. It is internal and not printed |
+| Outside tracing | LangSmith tracing is always off, because it would send the raw email to an outside service |
+| Command output | Standard output has only file names and `UserOutput`. Everything else goes to standard error |
 | Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
 | Run identity | `email_id` is created exactly once per run and kept in emergency results |
