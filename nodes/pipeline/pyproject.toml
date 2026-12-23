@@ -12,6 +12,7 @@ requires-python = ">=3.12"
 # for those names on PyPI. Install all three with requirements-dev.txt.
 dependencies = [
     "langgraph==1.3.1",
+    "pydantic>=2.13,<3",
 ]
 
 [project.optional-dependencies]
