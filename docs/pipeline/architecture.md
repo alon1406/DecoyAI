@@ -28,6 +28,46 @@ flowchart TD
 
 The graph has eight nodes. The two arrows into `verification_l1` are a **joint wait**: the node runs once, after both branches have ended, even if one of them returned a structured failure.
 
+### Diagram generated from the code
+
+This is the output of `build_graph(...).get_graph().draw_mermaid()`. Dotted arrows are conditional. A test compares it with the real graph, so it cannot become outdated unnoticed. The generated form does not show the joint wait; another test checks that.
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	parser(parser)
+	filter(filter)
+	linguistic(linguistic)
+	attacker(attacker)
+	verification_l1(verification_l1)
+	orchestrator(orchestrator)
+	verification_l2(verification_l2)
+	finalize(finalize)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> parser;
+	attacker --> verification_l1;
+	filter -.-> attacker;
+	filter -.-> finalize;
+	filter -.-> linguistic;
+	linguistic --> verification_l1;
+	orchestrator -.-> finalize;
+	orchestrator -.-> verification_l2;
+	parser -.-> filter;
+	parser -.-> finalize;
+	verification_l1 -.-> finalize;
+	verification_l1 -.-> orchestrator;
+	verification_l2 --> orchestrator;
+	finalize --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+
 ## 2. Node responsibilities
 
 | Node | Action | State fields it writes |
@@ -189,7 +229,9 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 - `run_batch(graph, emails, max_concurrent)` returns the results in the order of the emails, in whatever order they finish. The duration of a run does not include the wait for a free place.
 - Cancelling is not a failed email, so it is passed on.
 
-**Command line.** `decoyai-pipeline a.eml b.eml` prints, for each file, its name and its `UserOutput` as JSON in plain ASCII, so an explanation cannot imitate other output or control the terminal. Notes and errors go to standard error, with exception class names only. A file that cannot be read is reported there, and the other files are still analyzed.
+**Command line.** `decoyai-pipeline a.eml b.eml` prints, for each file, its name and its `UserOutput` as JSON in plain ASCII, so an explanation cannot imitate other output or control the terminal. Notes and errors go to standard error, with exception class names only. A file that cannot be read is reported there, and the other files are still analyzed. Control characters in a file name are printed as `?`.
+
+The exit code is 1 if a file could not be read or an email ended with `pipeline_error`, and then every available result is still printed. A verdict never changes the exit code, and neither does a failure that the graph handled itself, such as a failed agent or an email that could not be parsed.
 
 ## 9. Security
 
@@ -199,7 +241,13 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 - The Filter reads only the sender domain, so text in an email cannot influence it.
 - No email content is sent to external services for the blacklist check (NFR 4.4.1).
 - Logs, errors and committed test data never contain real email content.
-- LangGraph can send the whole State, with the raw email, to the LangSmith service when `LANGSMITH_TRACING` is set on a computer. `run_email` always switches this off.
+
+**Privacy requirement: no telemetry.** Email content and internal processing data must not be transmitted to external services through telemetry, tracing, or debugging mechanisms.
+
+- LangGraph can send the whole State, with the raw email, to the LangSmith service when tracing is switched on by environment variables such as `LANGSMITH_TRACING`. `run_email` always switches this off, so it also holds for `run_batch` and the command. Running the compiled graph directly is not protected and is only for tests.
+- Tests run each of these three with tracing switched on and check that nothing is sent.
+- If the obsolete variable `LANGCHAIN_TRACING` or `LANGCHAIN_HANDLER` is set, LangChain refuses to run without tracing. Nothing is sent, but every email ends with `pipeline_error` until the variable is removed.
+- A new library that has its own telemetry must have it switched off, with a test.
 
 ## 10. Project constraints (initiation document)
 

@@ -5,6 +5,7 @@ The path of the main cases is shown in the input / expected / got table.
 """
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -427,7 +428,42 @@ def test_sample_email_file(record, file_name, path, verdict):
     assert (nodes, state["final"].verdict) == (path, verdict)
 
 
-def test_graph_has_exactly_the_eight_approved_nodes():
-    nodes = set(build_graph(FILTER, PLACEHOLDERS).get_graph().nodes) - {"__start__", "__end__"}
-    assert nodes == {"parser", "filter", "linguistic", "attacker", "verification_l1",
-                     "orchestrator", "verification_l2", "finalize"}
+# ---------- the graph against the approved architecture ----------
+
+# (from, to, is the edge conditional?), from architecture.md, sections 1 and 5
+APPROVED_EDGES = {
+    ("__start__", "parser", False),
+    ("parser", "filter", True), ("parser", "finalize", True),
+    ("filter", "linguistic", True), ("filter", "attacker", True), ("filter", "finalize", True),
+    ("linguistic", "verification_l1", False), ("attacker", "verification_l1", False),
+    ("verification_l1", "orchestrator", True), ("verification_l1", "finalize", True),
+    ("orchestrator", "verification_l2", True), ("orchestrator", "finalize", True),
+    ("verification_l2", "orchestrator", False),
+    ("finalize", "__end__", False),
+}
+
+
+def test_graph_has_exactly_the_approved_nodes_and_edges():
+    graph = build_graph(FILTER, PLACEHOLDERS).get_graph()
+    assert set(graph.nodes) - {"__start__", "__end__"} == {
+        "parser", "filter", "linguistic", "attacker", "verification_l1", "orchestrator",
+        "verification_l2", "finalize"}
+    assert {(e.source, e.target, e.conditional) for e in graph.edges} == APPROVED_EDGES
+    assert len(graph.edges) == len(APPROVED_EDGES)
+
+
+def test_diagram_in_the_architecture_document_is_the_real_graph():
+    """If this fails after an approved change, paste the new diagram into the document."""
+    document = Path(__file__).parents[4] / "docs" / "pipeline" / "architecture.md"
+    diagram = build_graph(FILTER, PLACEHOLDERS).get_graph().draw_mermaid().strip()
+    assert diagram in document.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["linguistic", "attacker", "verification", "orchestrator"])
+def test_any_single_placeholder_can_be_replaced(name):
+    """Only the Agents object changes. The graph is built and run in the same way."""
+    script = Script(decided("legitimate"))
+    nodes, state = run(replace(PLACEHOLDERS, **{name: getattr(script.agents, name)}))
+    assert nodes == SHORT
+    assert script.names == ["l1" if name == "verification" else name]
+    assert state["final"].verdict == ("legitimate" if name == "orchestrator" else "pending")
