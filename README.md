@@ -14,10 +14,10 @@ Python 3.12 or newer, from the repository root.
 ```bash
 python3 -m venv .venv              # Windows: py -3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-pip install -e "nodes/parserNode[dev]"
-pip install -r nodes/filterNode/requirements.txt
-pip install langgraph==1.3.1
+pip install -r requirements-dev.txt
 ```
+
+This installs the Parser, the Filter and the pipeline in editable mode, so code changes take effect without reinstalling. `PYTHONPATH` is not needed.
 
 ## Test
 
@@ -32,14 +32,9 @@ Some Parser tests need private sample emails and are skipped when those are miss
 ## Run
 
 ```bash
-cd nodes/pipeline
-PYTHONPATH=../filterNode python main.py mail.eml     # Linux and macOS
+decoyai-pipeline mail.eml
 ```
 
-```powershell
-cd nodes/pipeline
-$env:PYTHONPATH = "..\filterNode"                    # Windows
-python main.py mail.eml
-```
+There are synthetic sample emails in `nodes/pipeline/tests/data/`.
 
-The first run tries to download the phishing-domain list. The download currently fails, and the Filter then works with an empty or older list (see the open decisions in [docs/decisions.md](docs/decisions.md)).
+The first run tries to download the phishing-domain list. The download currently fails, and the Filter then works with an empty or older list. Stage 1.5 of the [plan](docs/pipeline/plan.md) repairs this.

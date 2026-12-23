@@ -23,6 +23,7 @@ Updated: 2026-12-23
 | **Current work (the only active plan)** | [pipeline/plan.md](pipeline/plan.md) |
 | Architecture, State, contracts, constraints | [pipeline/architecture.md](pipeline/architecture.md) |
 | Project decisions, active and open | [decisions.md](decisions.md) |
+| Pipeline package layout and import rules | [nodes/pipeline/README.md](../nodes/pipeline/README.md) |
 | Parser output | [parser/normalized-email-v1.md](parser/normalized-email-v1.md) |
 | Parser decisions | [parser/decision-log.md](parser/decision-log.md) |
 | Filter rules and decisions | [filter/instructions.md](filter/instructions.md) |

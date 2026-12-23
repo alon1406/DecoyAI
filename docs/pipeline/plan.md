@@ -9,7 +9,7 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | Stage | Subject | State |
 |---|---|---|
 | 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
-| 1 | Structure and packaging | In progress |
+| 1 | Structure and packaging | Awaiting review |
 | 1.5 | Filter data source repair | Not started. The proposed approach needs its own approval first |
 | 2 | Contracts, State and agent inputs | Not started |
 | 3 | Placeholder agents and safe calls | Not started |
@@ -37,7 +37,7 @@ At the end of this milestone, an email can take any path through the graph and g
 
 Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 
-- The Filter is not installable. It finds `data/schema.sql` and its database relative to its own code, so it will work only as an editable install unless its code changes.
+- The Filter was not installable (Stage 1 added a `pyproject.toml`). It finds `data/schema.sql` and its database relative to its own code, so it works only as an editable install.
 - The Filter's list download returns 404. Stage 1.5 repairs it.
 
 ## Target structure
