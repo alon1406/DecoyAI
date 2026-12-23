@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 data/*.db
 data/*.tmp
+*.egg-info/
+build/
+dist/

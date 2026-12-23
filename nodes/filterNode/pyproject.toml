@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decoyai-filter"
+version = "0.1.0"
+description = "DecoyAI Filter: a fast local check of the sender domain against known phishing domains."
+requires-python = ">=3.12"
+dependencies = [
+    "tldextract>=5",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+]
+
+# Install in editable mode only (pip install -e). The code finds data/schema.sql
+# and data/filter.db next to itself, and a normal install would not include them.
+[tool.setuptools]
+packages = ["phishfilter", "offline"]
