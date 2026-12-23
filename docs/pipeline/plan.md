@@ -9,8 +9,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | Stage | Subject | State |
 |---|---|---|
 | 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
-| 1 | Structure and packaging | Awaiting review |
-| 1.5 | Filter data source repair | Not started. The proposed approach needs its own approval first |
+| 1 | Structure and packaging | Done, approved 2026-12-23 |
+| 1.5 | Filter data source repair | Awaiting review |
 | 2 | Contracts, State and agent inputs | Not started |
 | 3 | Placeholder agents and safe calls | Not started |
 | 4 | Complete graph | Not started |
@@ -38,7 +38,7 @@ At the end of this milestone, an email can take any path through the graph and g
 Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 
 - The Filter was not installable (Stage 1 added a `pyproject.toml`). It finds `data/schema.sql` and its database relative to its own code, so it works only as an editable install.
-- The Filter's list download returns 404. Stage 1.5 repairs it.
+- The Filter's list download returned 404 at this commit. Stage 1.5 repairs it.
 
 ## Target structure
 
@@ -169,14 +169,14 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 1.5: Filter data source repair
 - **Objective:** a Filter that updates from the current upstream source, and never presents a missing list as a clean check.
-- **Files:** `nodes/filterNode/offline/update.py`, related Filter code and tests, `docs/filter/instructions.md`. The exact list is part of the proposal.
-- **Approach:** first verify the current upstream structure and present the findings and a repair proposal. **Implementation starts only after that proposal is approved.** The repair must:
+- **Files:** in the Filter, `offline/update.py`, `offline/check_live_source.py` (new) and `phishfilter/filter.py`; in the pipeline, the State, `filter` node, routing, `pending` result and command; tests of both; the related documents.
+- **Approach (approved 2026-12-23):** download the manifest and every part from the same official GitHub repository, and verify the joined parts against the published checksum of the whole list. `filter_error` enters the State now instead of in Stage 2. The repair must:
   - support the multi-part list format;
   - keep the ACTIVE-domain policy and the existing download security and integrity checks;
   - never let an incomplete or invalid update replace a valid local database, and keep the last valid list when an update fails;
   - distinguish an operational Filter from a Filter with no usable list.
 - **Expected behavior:** detection rules do not change. An unavailable Filter is recorded as a processing limitation, not as a successful clean check.
-- **Validation:** regression tests without network access, and a separate validation against the live source.
+- **Validation:** regression tests without network access, and a separate manual check against the live source (`python -m offline.check_live_source`).
 - **Depends on:** Stage 1, and approval of the proposal.
 - **Done when:** the regression tests and the live validation pass, and the "no usable list" case is visible to the pipeline.
 
@@ -233,7 +233,7 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 7: Documentation and cleanup
 - **Objective:** documents that describe the system as it is, with one authority per topic.
-- **Files:** the remaining documents in Document classification, both READMEs, and one comment in `offline/update.py` that points to `CLAUDE.md` for a Filter decision.
+- **Files:** the remaining documents in Document classification, both READMEs, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (decide whether to keep it).
 - **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. Write the Windows validation checklist (PowerShell install, tests, run, expected results) in the root `README.md`.
 - **Expected behavior:** no functional change.
 - **Validation:** documented commands are run exactly as written; links work; no topic has two authorities; no Hebrew remains in active documents, code or output, except the Parser's encoding test.
@@ -245,7 +245,7 @@ Failure handling is built together with the component it protects, and tests are
 - **Files:** the full diff; no new features.
 - **Approach:** review the diff, check for secrets, `.venv`, databases and private emails, and draft the PR.
 - **Expected behavior:** no functional change.
-- **Validation:** the milestone Definition of Done below, item by item, and the result of the team's Windows checklist.
+- **Validation:** the milestone Definition of Done below, item by item, and the result of the team's Windows checklist, including Python 3.14.
 - **Depends on:** Stage 7.
 - **Done when:** every item passes and the PR draft is ready for the team. Pushing, opening the PR and merging are three separate approvals.
 
@@ -275,7 +275,7 @@ Each PDF is read before it is moved. No document is proposed for deletion. Archi
 
 | Topic | Meaning |
 |---|---|
-| Small Filter changes | `pyproject.toml`, the English template and one comment, approved with this plan. The download repair is separate, in Stage 1.5. Detection rules do not change |
+| Small Filter changes | `pyproject.toml` and the English template, approved with this plan. The download repair is separate, in Stage 1.5. Detection rules do not change |
 | Filter is editable-install only | Fine for development. A normal install would need changes to its data paths, which is out of scope |
 | Local packages are not declared as Pipeline dependencies | Otherwise `pip` could download an unrelated PyPI package with the same name. `requirements-dev.txt` installs all three locally |
 | Versions | `langgraph==1.3.1` is pinned, the rest use ranges. No lock file, because the team uses different operating systems and Python versions |
@@ -304,6 +304,6 @@ Each PDF is read before it is moved. No document is proposed for deletion. Archi
 - [ ] The generated graph diagram matches the implementation and `architecture.md`
 - [ ] Documentation is accurate, with one authority per topic
 - [ ] No secrets, virtual environments, temporary files or private email data are committed
-- [ ] The Windows checklist was performed by the team
+- [ ] The Windows checklist was performed by the team, and the project was tested on Python 3.14
 - [ ] Both developers can explain the system
 - [ ] The branch is ready for a final code review

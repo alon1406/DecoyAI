@@ -37,4 +37,10 @@ decoyai-pipeline mail.eml
 
 There are synthetic sample emails in `nodes/pipeline/tests/data/`.
 
-The first run tries to download the phishing-domain list. The download currently fails, and the Filter then works with an empty or older list. Stage 1.5 of the [plan](docs/pipeline/plan.md) repairs this.
+The first run downloads the phishing-domain list (about 11 MB), and later runs refresh it at most once every 12 hours. If the download fails, the Filter keeps using the last valid list. If there is no usable list, the output says that the Filter could not check, and the email still continues.
+
+To check the real download separately, in a temporary database, run this in `nodes/filterNode`:
+
+```bash
+python -m offline.check_live_source
+```

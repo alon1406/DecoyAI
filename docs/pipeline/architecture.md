@@ -33,7 +33,7 @@ The graph has eight nodes. The two arrows into `verification_l1` are a **joint w
 | Node | Action | State fields it writes |
 |---|---|---|
 | `parser` | Parses `raw` with the existing Parser | `parsed` |
-| `filter` | Checks the sender domain through the existing adapter | `filter_result`, or `filter_error` on a technical failure |
+| `filter` | Checks the sender domain through the existing adapter | `filter_result`, or `filter_error` if it could not check |
 | `linguistic` | Receives linguistic input taken from the parsed email | `linguistic_result` |
 | `attacker` | Examines the sender's goal and the requested action | `attacker_result` |
 | `verification_l1` | Combines both analysis results and runs one shared verification | `verification_l1`, `verification_round` |
@@ -55,7 +55,7 @@ Each run has its own flat State. Lists start empty for every email. Fields of no
 | `raw` | `bytes` | Raw input for the Parser |
 | `parsed` | `ParseResult` | Full parsed email, including its limitations |
 | `filter_result` | `FilterResult` | Existing Filter result |
-| `filter_error` | `str` | Exception class name if the Filter failed technically. `filter_result` is then missing |
+| `filter_error` | `str` | Why the Filter could not check: `FilterUnavailable` if it has no active domains, or the exception class name if it failed technically. `filter_result` is then missing |
 | `linguistic_result` | `AnalysisResult` | Output of the linguistic branch |
 | `attacker_result` | `AnalysisResult` | Output of the attacker branch |
 | `verification_l1` | `VerificationResult` | Result of the shared verification |
@@ -129,7 +129,7 @@ UserOutput:          verdict, explanation        (projected from FinalResult)
 | Routing | Rule |
 |---|---|
 | after `parser` | `failed` goes to `finalize`, otherwise `filter` |
-| after `filter` | `phishing` goes to `finalize`; `not_detected` or a technical failure goes to both analysts |
+| after `filter` | `phishing` goes to `finalize`; `not_detected` or `filter_error` goes to both analysts |
 | into `verification_l1` | `add_edge(["linguistic", "attacker"], "verification_l1")` waits for both |
 | after `verification_l1` | `skipped` goes to `finalize`, otherwise `orchestrator` |
 | after `orchestrator` | `verification_l2` only if the last decision asked for it, a request is active, and `verification_round == 1`; otherwise `finalize` |
@@ -141,7 +141,8 @@ There are at most two Orchestrator runs and one L2 run per email. There are no a
 | Case | Behavior |
 |---|---|
 | Parsing failed, or the Filter found phishing | Immediate finish with `suspicious` or `phishing` respectively |
-| The Filter failed technically | Record a limitation and continue to both analysts |
+| The Filter has no usable list, or failed technically | Never a `not_detected` result. Record a limitation and continue to both analysts |
+| The Filter's last update failed, but its list has active domains | The Filter works normally and reports the date of the list as a limitation |
 | One analyst failed | Verify the available information and pass the failure to the Orchestrator |
 | Both analysts failed | `verification_l1` does not call the verifier and routes to finish with `suspicious` |
 | Analysis succeeded with no suspicions | Keep the success with an empty list. Do not infer a failure or legitimacy |
