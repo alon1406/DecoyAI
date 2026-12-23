@@ -33,6 +33,7 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Command output | Standard output has only file names and `UserOutput`. Everything else goes to standard error |
 | Supported execution | Emails are processed only through `run_email`, `run_batch` or the `decoyai-pipeline` command. Calling the compiled graph directly is not supported, because it skips failure isolation and the tracing protection |
 | Domain in the Filter's explanation | Allowed, because it is limited to the validated domain from the list, never the sender's own text |
+| Real emails | Never committed and never quoted in a document, a test or an expected result. Every committed example is synthetic, with fictional people and reserved example domains |
 | Documents | Limitations and future work live only in [limitations.md](limitations.md) |
 | Exit code | 1 if a file could not be read or an email ended with `pipeline_error`. Verdicts never change it |
 | Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |

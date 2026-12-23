@@ -16,7 +16,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 4 | Complete graph | Done, approved 2026-12-23 |
 | 5 | Async execution and command line | Done, approved 2026-12-23 |
 | 6 | End-to-end validation | Done, approved 2026-12-23 |
-| 7 | Documentation and cleanup | Awaiting review |
+| 7 | Documentation and cleanup | Done, approved 2026-12-23 |
+| 7.5 | Repository cleanup and data hygiene | Awaiting review |
 | 8 | Final review and merge preparation | Not started |
 
 ## Scope
@@ -138,12 +139,21 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 7: Documentation and cleanup
 - **Objective:** documents that describe the system as it is, with one authority per topic.
-- **Files:** the remaining documents in Document classification, `docs/limitations.md` (new), a README in each component folder, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (decide whether to keep it).
+- **Files:** the remaining documents in Document classification, `docs/limitations.md` (new), a README in each component folder, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (removed in Stage 7.5).
 - **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. The Windows validation checklist was written in Stage 6.
 - **Expected behavior:** no functional change.
 - **Validation:** documented commands are run exactly as written; links work; no topic has two authorities; no Hebrew remains in active documents, code or output, except the Parser's encoding test.
 - **Depends on:** Stage 6.
 - **Done when:** a developer can install, run and explain the system from the documents alone.
+
+### Stage 7.5: Repository cleanup and data hygiene
+- **Objective:** no real email in the current files, and no redundant files, before the final review.
+- **Files:** Parser documents, fixtures, expected results and tests; three redundant files.
+- **Approach:** replace two real emails that the Parser documents and one expected result quoted with synthetic emails of the same structure; keep a private check that quotes nothing; scan every tracked file and the Git history for personal data and secrets.
+- **Expected behavior:** no change in production code.
+- **Validation:** the same Parser lines and branches are covered as before; deliberate breaks of the Parser are caught as before; all suites pass in a clean environment.
+- **Depends on:** Stage 7.
+- **Done when:** the current files hold no real email. **Not in scope:** the Git history, which still holds both emails.
 
 ### Stage 8: Final review and merge preparation
 - **Objective:** a branch ready for team review.
@@ -151,7 +161,7 @@ Failure handling is built together with the component it protects, and tests are
 - **Approach:** review the diff, check for secrets, `.venv`, databases and private emails, and draft the PR.
 - **Expected behavior:** no functional change.
 - **Validation:** the milestone Definition of Done below, item by item, and the result of the team's Windows checklist, including Python 3.14.
-- **Depends on:** Stage 7.
+- **Depends on:** Stage 7.5.
 - **Done when:** every item passes and the PR draft is ready for the team. Pushing, opening the PR and merging are three separate approvals.
 
 ## Document classification
@@ -205,9 +215,11 @@ All actions are done. Each PDF was read before it was moved, and no document was
 
 With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
 
+**Parser tests since Stage 7.5:** 145 passed and 4 skipped without private emails, 149 passed with them. The 13 acceptance tests now run everywhere, on a synthetic email.
+
 ## Definition of done for the milestone
 
-The checked items were verified in Stages 6 and 7 and are checked again in Stage 8.
+The checked items were verified in Stages 6, 7 and 7.5 and are checked again in Stage 8.
 
 - [x] The project installs in a clean environment
 - [x] Existing Parser and Filter functionality is preserved
@@ -220,7 +232,8 @@ The checked items were verified in Stages 6 and 7 and are checked again in Stage
 - [x] All automated tests pass
 - [x] The generated graph diagram matches the implementation and `architecture.md`
 - [x] Documentation is accurate, with one authority per topic
-- [ ] No secrets, virtual environments, temporary files or private email data are committed. This branch added none. Open: some Parser documents and one expected-result file, already on `main`, quote a real email from our dataset, and the team must decide what to do with them
+- [x] The current files hold no secrets, virtual environments, temporary files or private email data (every tracked file scanned in Stage 7.5)
+- [ ] Real emails in the Git history: **not resolved**. Commits already on GitHub, including `main`, still hold two real emails. Cleaning the current files does not remove them. The team must decide whether to accept this or to rewrite the history
 - [ ] The Windows checklist was performed by the team, and the project was tested on Python 3.14
 - [ ] Both developers can explain the system
 - [ ] The branch is ready for a final code review

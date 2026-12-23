@@ -50,6 +50,7 @@ Missing content is always reported to the agents as a limitation, never as an em
 
 | Limitation | Effect today |
 |---|---|
+| **Two real emails remain in the Git history.** They were quoted in Parser documents and removed from the current files on 2026-12-23 | Older commits, also on GitHub, still show them. Only rewriting the history would remove them, and that needs a team decision |
 | Windows is not tested yet | The team runs the checklist in the [project README](../README.md#validate-on-windows-and-on-python-314) before the merge |
 | The Filter works only as an editable install | Fine for development, not for distribution |
 | No lock file. Only `langgraph` is pinned to an exact version | Two installs at different times can get different versions of the other libraries |

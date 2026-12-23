@@ -69,7 +69,7 @@ Run in each of `nodes/parserNode`, `nodes/filterNode` and `nodes/pipeline`:
 python -m pytest -q
 ```
 
-Some Parser tests need private sample emails and are skipped when those are missing.
+Four Parser tests check a private real email and are skipped when it is missing. All other tests use synthetic emails.
 
 ## Run
 
