@@ -1,0 +1,77 @@
+# DecoyAI Decisions Log
+
+The only log of project-level and pipeline decisions. Component decisions live in [parser/decision-log.md](parser/decision-log.md) and [filter/instructions.md](filter/instructions.md).
+
+- A new decision is added here before the code that depends on it.
+- A replaced decision stays in the table, marked **Superseded**, with what replaced it. Do not follow superseded rows.
+
+## Active decisions
+
+### 2026-12-23: Pipeline Foundation
+
+| Topic | Decision |
+|---|---|
+| Source of truth | [pipeline/architecture.md](pipeline/architecture.md) and [pipeline/plan.md](pipeline/plan.md). Older plans are historical |
+| Flow | Eight nodes: `parser`, `filter`, `linguistic`, `attacker`, `verification_l1`, `orchestrator`, `verification_l2`, `finalize` |
+| Classification | Analysts raise suspicions only. Only the Orchestrator decides on the agent path |
+| Verdicts | `phishing`, `legitimate`, `suspicious`; `pending` during development only |
+| Deeper verification | L2 runs only on an explicit Orchestrator request, at most once per email |
+| Final result | Only `finalize` writes it. The user sees only `UserOutput` (verdict and explanation) |
+| Models | Pydantic, unknown fields rejected, immutable |
+| `SupervisorDecision` | Inconsistent combinations are rejected and end as `suspicious` |
+| Filter failure | Separate `filter_error` field with the exception class name; the Filter's contract does not change |
+| Skipped L1 | `skipped` status, for verification only; `verification_round` stays 0 |
+| Agents | Async functions injected through `Agents`, each with its own input model |
+| Decision history | `operator.add` reducer; the node returns only the new decision |
+| Run identity | `email_id` is created exactly once per run and kept in emergency results |
+| Concurrency | One constant, `MAX_CONCURRENT_EMAILS`, default 3, also a parameter |
+| Failure isolation | Each email runs in its own wrapper that returns an emergency result |
+| Timeouts and retries | Time is measured only. Limits are deferred; no automatic retries |
+| Package | `decoyai_pipeline`, an installable package organized by responsibility |
+| Filter packaging | The Filter gets a `pyproject.toml`, installed in editable mode, so `PYTHONPATH` is no longer needed |
+| Language | English for code, documents, system output and working discussions |
+| Way of working | Claude Code writes the code in approved stages; the developers review and approve each stage |
+| Git | Every push needs its own explicit approval (see `CLAUDE.md`) |
+
+### Earlier decisions still in force
+
+| Date | Decision |
+|---|---|
+| 2026-11-20 | The Parser gives the Filter only `sender_domain`. Links go from the Parser straight to the agents |
+| 2026-11-20 | The supervisor agent is called **Orchestrator** |
+| 2026-12-10 | The pipeline uses LangGraph (`StateGraph`, nodes and edges only; no checkpointers, no LangGraph Platform), pinned to `langgraph==1.3.1` |
+| 2026-12-10 | The Filter is loaded once at startup, outside the graph, and passed to `build_graph` |
+| 2026-12-10 | `raw` in the State is `bytes` |
+| 2026-12-12 | The pipeline code lives in `nodes/pipeline/` |
+| 2026-12-12 | `sender_domain` comes from the first address of the `From` header (still open, see below) |
+| 2026-12-12 | Python 3.12 or newer for the whole project |
+| 2026-12-12 | An email that cannot be parsed is `suspicious`, never cleared. `complete` and `partial` continue to the Filter |
+| 2026-12-12 | On Windows, the virtual environment is made with the Windows Python, not the MSYS2 Python |
+| 2026-12-12 | Pipeline tests print a table of input, expected and actual results |
+| 2026-12-16 | The two analysts run in parallel, and verification starts only after both finish |
+| 2026-12-21 | Documentation lives under `docs/<part>/`; `nodes/` holds code |
+
+## Superseded decisions
+
+| Date | Decision | Replaced by |
+|---|---|---|
+| 2026-12-10 | Alon and Daniel write the pipeline by hand to learn LangGraph | 2026-12-23, way of working |
+| 2026-12-12 | All pipeline work happens on `feature/orchestrator` | 2026-12-23, `feature/pipeline-foundation` |
+| 2026-12-12 | Phases A, B and C, with generic agents in parallel | 2026-12-23, stages in the plan |
+| 2026-12-12 | Separate finish nodes (`processing_failure`, `filter_stop`) | 2026-12-23, one `finalize` node |
+| 2026-12-12 | Phase B locked, Parser and Filter only | Unlocked 2026-12-21, replaced 2026-12-23 |
+| 2026-12-12 | Skip the warm-up graph (Step 0.5) | No longer relevant |
+| 2026-12-16 | "Round 2" repeats the same verification node when key evidence is missing | 2026-12-23, `verification_l2` on Orchestrator request |
+| 2026-12-21 | Phase B plan with `AgentSummary`, agent verdicts, most-severe-verdict rule and per-node timeouts | 2026-12-23, architecture |
+| Before 2026-12-23 | Two final classes, "Phishing" and "Legitimate" | 2026-12-23, verdicts |
+
+## Open decisions
+
+Do not assume an answer to these.
+
+| Topic | State |
+|---|---|
+| Source of `sender_domain` | `From` is used today. `Return-Path`, or both, is still possible |
+| Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
+| Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. To be settled before timeouts are designed |
+| Filter list download | The upstream project replaced the single file with several parts, so the current URL returns 404 (found 2026-12-23). The Filter needs a code change |
