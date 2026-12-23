@@ -89,4 +89,5 @@ Do not assume an answer to these.
 | Parser Increments 2 and 3 | Needed before real agents are useful: multipart, HTML, quoted-printable and base64 bodies cannot be read yet. Not part of the current milestone |
 | Parser coverage on our dataset | Not measured. Count how many emails give a readable body, before and after the Parser increments |
 | Email text that reaches the Orchestrator | Two ways exist: a Filter note can name the sender's domain, and a real agent may quote the email in its suspicions or findings. Review both when the prompts are designed |
+| Details of agent failures | Only the exception class name is kept. For real agents, decide on a safe way to record more without email text (Phase C) |
 | Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |

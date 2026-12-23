@@ -1,7 +1,7 @@
 # Filter node — instructions and decisions (nodes/filterNode)
 
 Moved here from the root `CLAUDE.md` on 12.12.2026 so the root file can focus on the pipeline work.
-The rows dated 23.12 and the section "List source and updates" were added on 23.12.2026. The rest is the original text.
+The rows dated 23.12, the language of the explanation and the section "List source and updates" were added on 23.12.2026. The rest is the original text.
 The Filter's own stage plan stays in `docs/filter/plan.md`.
 
 Read this file when a task touches `nodes/filterNode/` or the Filter's behaviour.
@@ -12,7 +12,7 @@ The root `CLAUDE.md` working agreement still applies.
 - Input: only `sender_domain` (the domain the email was sent from, lowercase), given by the Parser. It never reads the subject, body, links or attachments.
 - Looks the domain up in a local SQLite blacklist of known phishing domains (only source: the Phishing.Database domain list (MIT); no URL feeds, no analyst path). Loaded into memory at startup; a lookup takes milliseconds.
 - The lists are refreshed at system startup, at most once every 12 hours (download, insert/refresh, delete expired, then load into memory). No background scheduler. A failed download never blocks startup: the old data is used and the last update date is reported as a limitation.
-- **Exactly two outcomes:** `phishing` (stop, fixed Hebrew explanation, no LLM) or `not_detected` (continue to the agents, passing "checked, nothing found" and the limitations).
+- **Exactly two outcomes:** `phishing` (stop, fixed English explanation, no LLM) or `not_detected` (continue to the agents, passing "checked, nothing found" and the limitations).
 - A match is `phishing` only if the sender domain is in the list exactly, or is a sub-domain of a listed domain. Weak matches (only a longer sub-domain is listed, shared hosting such as `github.io`, free mail such as `gmail.com`) count as `not_detected`.
 - The Filter only shortcuts toward Phishing. `not_detected` never means "Legitimate". No allowlist ever shortcuts to Legitimate.
 - Feed data is untrusted: download over HTTPS with certificate verification, size and time limits, validate every line, parameterized SQL, never visit a listed URL.

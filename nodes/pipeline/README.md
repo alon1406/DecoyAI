@@ -12,13 +12,13 @@ Install, test and run commands are in the [project README](../../README.md). The
 | `adapters/` | Turn State data into the input a component expects: `filter_input.py`, `agent_inputs.py` (the only place that decides what an agent sees) |
 | `agents/` | `interfaces.py` (what an agent looks like, and `Agents`), `placeholders.py` (agents that answer `not_implemented`) |
 | `execution/` | `safe_call.py`: call an agent and always get a valid result |
-| `nodes/` | LangGraph node functions: `intake.py` (Parser and Filter), `finalize.py` (final result) |
+| `nodes/` | LangGraph node functions: `intake.py` (Parser and Filter), `analysis.py` (both analysts), `verification.py` (L1 and L2), `orchestrator.py`, `finalize.py` (final result and explanations) |
 | `graph/` | `builder.py` builds the graph; `routing.py` names the next node |
 | `tests/unit/` | One module at a time |
 | `tests/integration/` | The whole graph |
 | `tests/data/` | Synthetic sample emails. Never add real ones |
 
-All code is under `src/decoyai_pipeline/`. The agents are connected to the graph in Stage 4 of the [plan](../../docs/pipeline/plan.md).
+All code is under `src/decoyai_pipeline/`. The graph is run with `ainvoke`, because the agents are async.
 
 ## Import rules
 
@@ -47,6 +47,7 @@ from dataclasses import replace
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
 from decoyai_pipeline.contracts.inputs import LinguisticInput
 from decoyai_pipeline.contracts.results import AnalysisResult
+from decoyai_pipeline.graph.builder import build_graph
 
 
 async def linguistic(given: LinguisticInput) -> AnalysisResult:
@@ -55,6 +56,7 @@ async def linguistic(given: LinguisticInput) -> AnalysisResult:
 
 
 agents = replace(PLACEHOLDERS, linguistic=linguistic)
+app = build_graph(the_filter, agents)
 ```
 
 - Raise an exception on failure. `safe_call` turns it into a `failed` result, or `timeout` for a `TimeoutError`. Libraries often have their own timeout exceptions, so raise `TimeoutError` from them.

@@ -66,7 +66,7 @@ Each run has its own flat State. Lists start empty for every email. Fields of no
 | `verification_requests` | `list[VerificationRequest]` | Active requests only. The original decision stays in the history | `orchestrator` (starts empty) | routing, `verification_l2` |
 | `verification_round` | `int` | An L1 attempt sets 1 and an L2 attempt sets 2, also on failure. A skipped L1 leaves 0 | both verifications (starts at 0) | routing, `orchestrator` |
 | `started_at` | `float` | Monotonic start time, for measurement only | `initial_state` | run wrapper |
-| `final` | `FinalResult` | Written once, at the normal end of the graph. Until Stage 4 of the plan, today's last nodes still write a dict | `finalize` | run wrapper |
+| `final` | `FinalResult` | Written once, at the normal end of the graph | `finalize` | run wrapper |
 
 ## 4. What moves between components
 
@@ -174,9 +174,9 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 | Any other decision | `suspicious` | `no_valid_decision` |
 | Exception outside `finalize` (set by the run wrapper) | `suspicious` | `pipeline_error` |
 
-**User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences and 60 words. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is too long, the template is used and a limitation is recorded.
+**User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences and 60 words. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is missing or too long, the template is used and a limitation is recorded.
 
-**Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user.
+**Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user. `failures` lists every technical failure of the run, also those that did not stop a decision. The Parser does not raise, so its failure is named by its issue code, such as `input_too_large`.
 
 **Meaning of the verdicts.** The complete system uses `phishing`, `legitimate` and `suspicious`. `suspicious` is for material uncertainty that could change the decision, or for a failure that prevents one. A suspicion that was not refuted is not proof. The Orchestrator weighs the quality of evidence, without majority voting or numeric scores. `pending` is for development only.
 
@@ -208,6 +208,7 @@ These remain requirements of the complete system. The skeleton measures time but
 
 - **Later phases:** real LLM agents, prompts, provider and model choice, RAG and vector database, the detailed suspicion and evidence model, professional decision logic, quality evaluation, and measuring how often the system abstains.
 - **For the Verification agent (Phase C):** how to treat listed subdomains of shared-hosting providers, which the Filter skips on purpose (see [Decisions](../decisions.md), open decisions).
+- **For debugging real agents (Phase C):** only the exception class name of a failure is kept, so the cause can be unclear. A safe way to record more is still needed. Library timeouts must be converted to `TimeoutError` by the agent.
 - **Before real agents:** timeout limits and their enforcement. Until then a stuck agent blocks its own email. Also the open decisions on real agents in [Decisions](../decisions.md): what email-derived text may reach the Orchestrator, and what text the Verification agent needs.
 - **Parser Increments 2 and 3:** multipart emails, HTML text, links, quoted-printable and base64. Until then the agents have no body for most real emails.
 - **Not to be added now:** automatic retries, or a quota on `suspicious` results.

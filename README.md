@@ -3,7 +3,7 @@
 A multi-agent system that detects, classifies and explains AI-generated phishing emails.
 Final project, Afeka. Authors: Alon Atoos and Daniel Sultan. Supervisor: Julia Diamant.
 
-An email goes through a Parser, a local Filter of known phishing domains, and then a group of agents led by an Orchestrator. Today the Parser and the Filter are real and the agents are not built yet, so an email that passes the Filter ends as `pending`.
+An email goes through a Parser, a local Filter of known phishing domains, and then a group of agents led by an Orchestrator. Today the Parser, the Filter and the complete graph are real and the agents are placeholders, so an email that passes the Filter ends as `pending`.
 
 Documentation starts at [docs/README.md](docs/README.md).
 

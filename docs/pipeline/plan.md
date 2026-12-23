@@ -12,8 +12,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 1 | Structure and packaging | Done, approved 2026-12-23 |
 | 1.5 | Filter data source repair | Done, approved 2026-12-23 |
 | 2 | Contracts, State and agent inputs | Done, approved 2026-12-23 |
-| 3 | Placeholder agents and safe calls | Awaiting review |
-| 4 | Complete graph | Not started |
+| 3 | Placeholder agents and safe calls | Done, approved 2026-12-23 |
+| 4 | Complete graph | Awaiting review |
 | 5 | Async execution and command line | Not started |
 | 6 | End-to-end validation | Not started |
 | 7 | Documentation and cleanup | Not started |
@@ -71,7 +71,7 @@ DecoyAI/
         │   ├── nodes/              intake.py · analysis.py · verification.py
         │   │                       orchestrator.py · finalize.py
         │   └── graph/              routing.py · builder.py
-        └── tests/                  conftest.py · support.py · unit/ · integration/ · data/
+        └── tests/                  conftest.py · unit/ · integration/ · data/
 ```
 
 Each package folder has an `__init__.py` containing only a docstring.
@@ -200,7 +200,7 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 4: Complete graph
 - **Objective:** the full approved flow, with one finish node.
-- **Files:** `nodes/`, `graph/`, `phishfilter/template.py` and its test docstring, graph tests.
+- **Files:** `nodes/`, `graph/`, `phishfilter/template.py` and its test docstring, `main.py` (async run, prints `UserOutput`), graph tests.
 - **Approach:** add the eight nodes, the routing functions and `finalize`; remove the three old finish nodes. Remove the temporary `FinalResult | dict` type of `final` in the State, so that only `FinalResult` is allowed.
 - **Expected behavior:** as in [architecture.md](architecture.md), sections 5 to 7; placeholders give `pending`.
 - **Validation:**
