@@ -1,4 +1,4 @@
-"""Tests for the Hebrew template decision (Stage 5)."""
+"""Tests for the template decision (Stage 5)."""
 import re
 
 import pytest

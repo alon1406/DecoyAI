@@ -1,6 +1,6 @@
 """Final decision for an email the Filter stopped (Stage 5).
 
-Fixed Hebrew text, no LLM. At most 3 sentences and 60 words.
+Fixed English text, no LLM. At most 3 sentences and 60 words.
 """
 from dataclasses import dataclass
 
@@ -24,8 +24,8 @@ def decision_from_template(result: FilterResult) -> FinalDecision:
         raise ValueError("a template decision is built only for a phishing result")
     sources = ", ".join(SOURCE_NAMES.get(s, s) for s in result.sources)
     explanation = (
-        f"דומיין השולח שייך לדומיין {result.matched_domain}, "
-        f"שמופיע ברשימה של דומיינים ידועים של פישינג (מקור: {sources}). "
-        "לכן המייל סווג כפישינג מיד, בלי ניתוח נוסף."
+        f"The sender's domain belongs to {result.matched_domain}, "
+        f"which is on a list of known phishing domains (source: {sources}). "
+        "The email was therefore classified as phishing immediately, without further analysis."
     )
     return FinalDecision(classification="Phishing", explanation=explanation)
