@@ -44,3 +44,15 @@ def test_working_filter_prints_no_note(run):
     out = run(LISTED)
     assert "note:" not in out
     assert "filter decision: phishing" in out
+
+
+def test_command_starts_each_run_with_a_full_state_and_a_new_email_id(run, monkeypatch):
+    started = []
+    real = cli.initial_state
+    monkeypatch.setattr(cli, "initial_state",
+                        lambda *args: started.append(real(*args)) or started[-1])
+    out = run(LISTED) + run(LISTED)
+    assert len(started) == 2  # once per run
+    first, second = (state["email_id"] for state in started)
+    assert first and second and first != second
+    assert first not in out  # internal, not shown to the user

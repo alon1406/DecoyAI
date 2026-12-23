@@ -7,9 +7,11 @@ Usage:
 import json
 import sys
 from pathlib import Path
+from uuid import uuid4
 
 from phishfilter.startup import start_filter
 
+from decoyai_pipeline.contracts.state import initial_state
 from decoyai_pipeline.graph.builder import build_graph
 
 
@@ -26,7 +28,7 @@ def main() -> int:
     app = build_graph(the_filter)
 
     raw = Path(sys.argv[1]).read_bytes()  # bytes, not text
-    state = app.invoke({"raw": raw})
+    state = app.invoke(initial_state(uuid4().hex, raw))
 
     print("parser status:", state["parsed"].status)
     if "filter_result" in state:
