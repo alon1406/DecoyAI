@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decoyai-pipeline"
+version = "0.1.0"
+description = "DecoyAI pipeline: connects the Parser, the Filter and the agents with LangGraph."
+requires-python = ">=3.12"
+# The Parser ("decoyai") and the Filter ("decoyai-filter") are also required, but
+# they are local packages. They are left out on purpose: pip would otherwise look
+# for those names on PyPI. Install all three with requirements-dev.txt.
+dependencies = [
+    "langgraph==1.3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+]
+
+[project.scripts]
+decoyai-pipeline = "decoyai_pipeline.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider --import-mode=importlib"

@@ -1,8 +1,7 @@
 """Run the pipeline on one .eml file from the terminal.
 
-Usage (in nodes/pipeline):
-    $env:PYTHONPATH = "..\\filterNode"
-    python main.py mail.eml
+Usage:
+    decoyai-pipeline mail.eml
 """
 
 import json
@@ -11,12 +10,12 @@ from pathlib import Path
 
 from phishfilter.startup import start_filter
 
-from graph import build_graph
+from decoyai_pipeline.graph.builder import build_graph
 
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print("usage: python main.py <file.eml>")
+        print("usage: decoyai-pipeline <file.eml>")
         return 2
 
     the_filter, report = start_filter()  # ONCE, before the graph

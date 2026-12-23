@@ -1,4 +1,4 @@
-"""Tests for adapter.py: ParseResult -> sender domain.
+"""Tests for adapters/filter_input.py: ParseResult -> sender domain.
 
 Every case is shown in the input / expected / got table at the end of the run.
 """
@@ -6,7 +6,7 @@ Every case is shown in the input / expected / got table at the end of the run.
 import pytest
 from decoyai.email_parser import ParseResult, parse
 
-from adapter import sender_domain_of
+from decoyai_pipeline.adapters.filter_input import sender_domain_of
 
 
 def mail(from_header: str | None) -> ParseResult:

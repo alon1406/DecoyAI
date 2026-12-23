@@ -1,0 +1,5 @@
+# Development install of the three DecoyAI packages, in editable mode.
+# Run from the repository root:  pip install -r requirements-dev.txt
+-e nodes/parserNode[dev]
+-e nodes/filterNode[dev]
+-e nodes/pipeline[dev]

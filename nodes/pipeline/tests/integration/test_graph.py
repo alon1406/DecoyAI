@@ -1,4 +1,4 @@
-"""Tests for graph.py: every path through the graph.
+"""Tests for the graph: every path through the graph.
 
 The Filter is built in memory with two listed domains: no database, no network.
 Every case is shown in the input / expected / got table at the end of the run.
@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 from phishfilter.filter import Filter
 
-from graph import build_graph
+from decoyai_pipeline.graph.builder import build_graph
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent.parent / "data"
 
 LISTED = [
     ("evil-login.com", "test"),
