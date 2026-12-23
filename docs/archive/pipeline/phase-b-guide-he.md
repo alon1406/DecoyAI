@@ -1,3 +1,5 @@
+> **ARCHIVED on 2026-12-23. Historical only, not an instruction.** Replaced by [docs/pipeline/architecture.md](../../pipeline/architecture.md).
+
 # מדריך לשלב B — מילוי השלד של LangGraph
 
 מסמך הסבר לצעדים B0–B7 ב-`docs/pipeline/plan.md`. **התוכנית (`plan.md`) היא מקור האמת**: אם יש סתירה, היא קובעת.

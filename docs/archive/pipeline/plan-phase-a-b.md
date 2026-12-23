@@ -1,3 +1,5 @@
+> **ARCHIVED on 2026-12-23. Historical only, not an instruction.** Replaced by [docs/pipeline/plan.md](../../pipeline/plan.md).
+
 # Pipeline (LangGraph) — Implementation Plan
 
 Final project: multi-agent phishing detection (Afeka). Owners: Alon and Daniel.
