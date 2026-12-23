@@ -10,7 +10,7 @@ Updated: 2026-12-23
 |---|---|---|---|
 | Pipeline | `nodes/pipeline` | Parser and Filter connected in LangGraph. Pipeline Foundation in progress | See [pipeline/plan.md](pipeline/plan.md) |
 | Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (HTML text and links), after the current milestone |
-| Filter | `nodes/filterNode` | Done. **Known problem:** the list download returns 404 | See open decisions in [decisions.md](decisions.md) |
+| Filter | `nodes/filterNode` | Done. **Known problem:** the list download returns 404 | Repair in Stage 1.5 of the [plan](pipeline/plan.md) |
 | Agents and Orchestrator | - | Placeholders only, part of the current milestone | Real agents, after the current milestone |
 | UI (mock mail client) | - | Not started | - |
 

@@ -8,8 +8,9 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 
 | Stage | Subject | State |
 |---|---|---|
-| 0 | Branch, baseline and aligned instructions | Awaiting review |
-| 1 | Structure and packaging | Not started |
+| 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
+| 1 | Structure and packaging | In progress |
+| 1.5 | Filter data source repair | Not started. The proposed approach needs its own approval first |
 | 2 | Contracts, State and agent inputs | Not started |
 | 3 | Placeholder agents and safe calls | Not started |
 | 4 | Complete graph | Not started |
@@ -37,7 +38,7 @@ At the end of this milestone, an email can take any path through the graph and g
 Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 
 - The Filter is not installable. It finds `data/schema.sql` and its database relative to its own code, so it will work only as an editable install unless its code changes.
-- The Filter's list download returns 404 (see the open decisions in [decisions.md](../decisions.md)).
+- The Filter's list download returns 404. Stage 1.5 repairs it.
 
 ## Target structure
 
@@ -166,13 +167,26 @@ Failure handling is built together with the component it protects, and tests are
 - **Depends on:** Stage 0.
 - **Done when:** all baseline tests pass and the samples give the same verdicts as before.
 
+### Stage 1.5: Filter data source repair
+- **Objective:** a Filter that updates from the current upstream source, and never presents a missing list as a clean check.
+- **Files:** `nodes/filterNode/offline/update.py`, related Filter code and tests, `docs/filter/instructions.md`. The exact list is part of the proposal.
+- **Approach:** first verify the current upstream structure and present the findings and a repair proposal. **Implementation starts only after that proposal is approved.** The repair must:
+  - support the multi-part list format;
+  - keep the ACTIVE-domain policy and the existing download security and integrity checks;
+  - never let an incomplete or invalid update replace a valid local database, and keep the last valid list when an update fails;
+  - distinguish an operational Filter from a Filter with no usable list.
+- **Expected behavior:** detection rules do not change. An unavailable Filter is recorded as a processing limitation, not as a successful clean check.
+- **Validation:** regression tests without network access, and a separate validation against the live source.
+- **Depends on:** Stage 1, and approval of the proposal.
+- **Done when:** the regression tests and the live validation pass, and the "no usable list" case is visible to the pipeline.
+
 ### Stage 2: Contracts, State and agent inputs
 - **Objective:** define exactly what data moves between components.
 - **Files:** `contracts/`, `adapters/agent_inputs.py`, unit tests.
 - **Approach:** add the models of [architecture.md](architecture.md), section 4, and one builder function per agent input.
 - **Expected behavior:** the graph does not change yet.
 - **Validation:** unknown fields and statuses are rejected; `error` rejects free text; marker text planted in the email body never reaches the Orchestrator input; every invalid `SupervisorDecision` combination is rejected; empty, missing and unsupported data give different inputs; `UserOutput` has exactly two fields.
-- **Depends on:** Stage 1.
+- **Depends on:** Stage 1.5.
 - **Done when:** these tests pass and every State field has one documented writer.
 
 ### Stage 3: Placeholder agents and safe calls
@@ -261,7 +275,7 @@ Each PDF is read before it is moved. No document is proposed for deletion. Archi
 
 | Topic | Meaning |
 |---|---|
-| Small Filter changes | `pyproject.toml`, the English template and one comment. Detection logic does not change. Approved with this plan |
+| Small Filter changes | `pyproject.toml`, the English template and one comment, approved with this plan. The download repair is separate, in Stage 1.5. Detection rules do not change |
 | Filter is editable-install only | Fine for development. A normal install would need changes to its data paths, which is out of scope |
 | Local packages are not declared as Pipeline dependencies | Otherwise `pip` could download an unrelated PyPI package with the same name. `requirements-dev.txt` installs all three locally |
 | Versions | `langgraph==1.3.1` is pinned, the rest use ranges. No lock file, because the team uses different operating systems and Python versions |

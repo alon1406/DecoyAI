@@ -19,6 +19,8 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Final result | Only `finalize` writes it. The user sees only `UserOutput` (verdict and explanation) |
 | Models | Pydantic, unknown fields rejected, immutable |
 | `SupervisorDecision` | Inconsistent combinations are rejected and end as `suspicious` |
+| Uncertainty reason | When the Orchestrator itself decides `suspicious`, it must state `insufficient_evidence` or `conflicting_evidence`. Technical failures keep their own reasons |
+| Filter data source | Repaired in a separate Stage 1.5, after its own proposal is approved. A Filter with no usable list is a processing limitation, never a clean check |
 | Filter failure | Separate `filter_error` field with the exception class name; the Filter's contract does not change |
 | Skipped L1 | `skipped` status, for verification only; `verification_round` stays 0 |
 | Agents | Async functions injected through `Agents`, each with its own input model |
@@ -73,5 +75,5 @@ Do not assume an answer to these.
 |---|---|
 | Source of `sender_domain` | `From` is used today. `Return-Path`, or both, is still possible |
 | Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
-| Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. To be settled before timeouts are designed |
-| Filter list download | The upstream project replaced the single file with several parts, so the current URL returns 404 (found 2026-12-23). The Filter needs a code change |
+| Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. Kept open for the real-agents phase (Phase C). No timeout is enforced before then |
+| Filter repair approach | The upstream project replaced the single file with several parts, so the current URL returns 404 (found 2026-12-23). The approach is proposed in Stage 1.5 |
