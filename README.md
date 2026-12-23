@@ -3,9 +3,43 @@
 A multi-agent system that detects, classifies and explains AI-generated phishing emails.
 Final project, Afeka. Authors: Alon Atoos and Daniel Sultan. Supervisor: Julia Diamant.
 
-An email goes through a Parser, a local Filter of known phishing domains, and then a group of agents led by an Orchestrator. Today the Parser, the Filter and the complete graph are real and the agents are placeholders, so an email that passes the Filter ends as `pending`.
+## What it is for
 
-Documentation starts at [docs/README.md](docs/README.md).
+Phishing emails written with AI have good grammar and look personal, so simple rules miss them. DecoyAI lets several agents examine an email from different angles, verifies their suspicions, and gives a verdict with a short explanation a person can understand.
+
+## What works today
+
+| Part | State |
+|---|---|
+| Parser | Works for plain-text emails. Multipart, HTML, encoded bodies, links and attachments are not read yet |
+| Filter | Works. Checks the sender's domain against a local list of about 360,000 known phishing domains |
+| Pipeline | Works. The complete graph, failure handling and batches |
+| Linguistic, Attacker, Verification and Orchestrator agents | **Placeholders.** They run in the right order but analyze nothing |
+| UI | Not started |
+
+So today only an email from a listed domain gets a real verdict, `phishing`. An email that cannot be parsed is `suspicious`. Every other email ends as `pending`, which means "not classified, the agents do not exist yet". What is missing and what comes next is in [docs/limitations.md](docs/limitations.md).
+
+## How it works
+
+1. The **Parser** turns the raw email into structured data.
+2. The **Filter** checks the sender's domain. A known phishing domain ends the run at once.
+3. The **Linguistic** and **Attacker** agents examine the email in parallel and raise suspicions.
+4. The **Verification** agent checks the suspicions of both.
+5. The **Orchestrator** decides, or asks once for a deeper verification.
+6. **Finalize** produces one result for every path. The user sees only the verdict and an explanation.
+
+The full design, with diagrams, is in [docs/pipeline/architecture.md](docs/pipeline/architecture.md). All documents are listed in [docs/README.md](docs/README.md).
+
+## Repository
+
+| Folder or file | Content |
+|---|---|
+| [nodes/parserNode](nodes/parserNode/README.md) | The Parser, package `decoyai` |
+| [nodes/filterNode](nodes/filterNode/README.md) | The Filter, package `decoyai-filter` |
+| [nodes/pipeline](nodes/pipeline/README.md) | The graph, the agents and the command, package `decoyai-pipeline` |
+| [docs](docs/README.md) | All project documents |
+| [CLAUDE.md](CLAUDE.md) | Working and Git rules, for developers and AI assistants |
+| `requirements-dev.txt` | Installs the three packages together |
 
 ## Install
 
@@ -18,6 +52,14 @@ pip install -r requirements-dev.txt
 ```
 
 This installs the Parser, the Filter and the pipeline in editable mode, so code changes take effect without reinstalling. `PYTHONPATH` is not needed.
+
+## Configure
+
+Nothing has to be configured: there are no API keys and no settings file.
+
+- The first run creates the Filter's database, `nodes/filterNode/data/filter.db` (about 70 MB). It is never committed.
+- Limits are constants in the code, such as `MAX_CONCURRENT_EMAILS` in `nodes/pipeline/src/decoyai_pipeline/execution/runner.py`.
+- LangSmith tracing is always switched off, whatever the environment variables say, so that emails do not leave the computer.
 
 ## Test
 
@@ -56,6 +98,8 @@ Results go to standard output. Notes and errors, such as a file that could not b
 | 130 | Stopped with Ctrl+C |
 
 There are synthetic sample emails in `nodes/pipeline/tests/data/`.
+
+**From code,** use `run_email` or `run_batch`; there is an example in [nodes/pipeline/README.md](nodes/pipeline/README.md#run-emails-from-code). These two and the command are the only supported ways to process an email. Never call the compiled graph directly with a real email: if tracing is switched on in the environment, LangGraph would send the complete email to an outside service.
 
 The first run downloads the phishing-domain list (about 11 MB), and later runs refresh it at most once every 12 hours. If the download fails, the Filter keeps using the last valid list. If there is no usable list, a note says that sender domains are not checked, and the emails are still analyzed.
 

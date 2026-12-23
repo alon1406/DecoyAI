@@ -15,17 +15,17 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 3 | Placeholder agents and safe calls | Done, approved 2026-12-23 |
 | 4 | Complete graph | Done, approved 2026-12-23 |
 | 5 | Async execution and command line | Done, approved 2026-12-23 |
-| 6 | End-to-end validation | Awaiting review |
-| 7 | Documentation and cleanup | Not started |
+| 6 | End-to-end validation | Done, approved 2026-12-23 |
+| 7 | Documentation and cleanup | Awaiting review |
 | 8 | Final review and merge preparation | Not started |
 
 ## Scope
 
-Today the pipeline connects only the Parser and the Filter, in a flat folder with no proper installation. Before real agents are built, the project needs a stable base: an installable package, the complete graph skeleton with placeholder agents, clear contracts, consistent failure handling, and one current set of documents.
+Before this milestone, the pipeline connected only the Parser and the Filter, in a flat folder with no proper installation. Before real agents are built, the project needs a stable base: an installable package, the complete graph skeleton with placeholder agents, clear contracts, consistent failure handling, and one current set of documents.
 
 At the end of this milestone, an email can take any path through the graph and get a consistent result, and a placeholder agent can be replaced by a real one without changing the graph.
 
-**Out of scope:** LLMs, prompts, RAG, detection logic, evidence models, timeout enforcement, retries.
+**Out of scope:** LLMs, prompts, RAG, detection logic, evidence models, timeout enforcement, retries. What is left for later is in [limitations.md](../limitations.md).
 
 ## Baseline (2026-12-23, commit `840279f`)
 
@@ -40,110 +40,13 @@ Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 - The Filter was not installable (Stage 1 added a `pyproject.toml`). It finds `data/schema.sql` and its database relative to its own code, so it works only as an editable install.
 - The Filter's list download returned 404 at this commit. Stage 1.5 repairs it.
 
-## Target structure
+## Structure
 
-```
-DecoyAI/
-├── requirements-dev.txt            new: installs all three packages (editable)
-├── README.md                       project overview, install, run, test
-├── CLAUDE.md                       short: working rules and pointers only
-├── docs/                           all project documentation
-│   ├── README.md                   index and status, in English
-│   ├── decisions.md                new: project decisions log
-│   ├── pipeline/                   architecture.md · plan.md
-│   ├── parser/                     contract, decisions, implementation plan
-│   ├── filter/                     instructions.md
-│   └── archive/                    README.md + superseded documents
-└── nodes/
-    ├── parserNode/                 no change
-    ├── filterNode/
-    │   ├── pyproject.toml          new
-    │   └── phishfilter/template.py English text
-    └── pipeline/
-        ├── pyproject.toml
-        ├── README.md               package layout, import rules, how to add an agent
-        ├── src/decoyai_pipeline/
-        │   ├── main.py
-        │   ├── contracts/          results.py · inputs.py · state.py
-        │   ├── adapters/           filter_input.py · agent_inputs.py
-        │   ├── agents/             interfaces.py · placeholders.py
-        │   ├── execution/          safe_call.py · runner.py
-        │   ├── nodes/              intake.py · analysis.py · verification.py
-        │   │                       orchestrator.py · finalize.py
-        │   └── graph/              routing.py · builder.py
-        └── tests/                  conftest.py · unit/ · integration/ · data/
-```
-
-Each package folder has an `__init__.py` containing only a docstring.
-
-### Structure choices
+The result of Stage 1. The layout, the responsibility of each file and the import rules are in [nodes/pipeline/README.md](../../nodes/pipeline/README.md); the commands are in the [project README](../../README.md). The choices behind it:
 
 1. **No `nodes/pipeline/docs/`.** The repository already keeps documentation in `docs/<part>/`. Two locations would bring back the confusion we are removing.
 2. **`State` lives in `contracts/`, not `graph/`.** Nodes need the State, and the graph needs the nodes. Keeping State in `graph/` would make the two folders depend on each other.
 3. **Five node files for eight nodes.** Nodes with the same responsibility share a file, such as L1 and L2.
-
-### File responsibilities
-
-| File | Responsibility |
-|---|---|
-| `contracts/results.py` | `AnalysisResult`, `VerificationRequest`, `VerificationResult`, `SupervisorDecision`, `Failure`, `FinalResult`, `UserOutput` and its projection |
-| `contracts/inputs.py` | `LinguisticInput`, `AttackerInput`, `VerificationInput`, `OrchestratorInput` |
-| `contracts/state.py` | `State` and `initial_state(email_id, raw)` |
-| `adapters/filter_input.py` | The existing `adapter.py`, same logic |
-| `adapters/agent_inputs.py` | Builds the four agent inputs; the only place that decides what an agent sees |
-| `agents/interfaces.py` | Agent types and `Agents` |
-| `agents/placeholders.py` | Agents that return `not_implemented` |
-| `execution/safe_call.py` | Calls an agent and turns exceptions into structured results |
-| `execution/runner.py` | `run_email`, `run_batch`, emergency result |
-| `nodes/intake.py` | `parser` and `filter` nodes |
-| `nodes/analysis.py` | `linguistic` and `attacker` nodes |
-| `nodes/verification.py` | `verification_l1` and `verification_l2` nodes |
-| `nodes/orchestrator.py` | `orchestrator` node; records the decision and the active requests |
-| `nodes/finalize.py` | `finalize` node and the English explanation templates |
-| `graph/routing.py` | Pure routing functions |
-| `graph/builder.py` | `build_graph(the_filter, agents)` |
-| `main.py` | Command line |
-
-### Module dependencies
-
-```
-main      -> graph, execution, agents
-graph     -> nodes, agents, contracts
-nodes     -> adapters, execution.safe_call, agents.interfaces, contracts
-agents    -> contracts
-adapters  -> contracts
-execution -> contracts        (the runner receives the compiled graph as an argument)
-contracts -> Parser and Filter public types only
-```
-
-Only `graph/` imports LangGraph. An automated test checks that `agents/` never imports LangGraph, `nodes` or `graph`.
-
-## Target installation and use
-
-```
-python -m venv .venv                     # then activate
-pip install -r requirements-dev.txt      # from the repo root
-decoyai-pipeline a.eml b.eml c.eml
-```
-
-Tests run separately in each of the three folders with `python -m pytest`, because the Filter has its own package named `tests`. `PYTHONPATH` is no longer needed, and the commands are the same on Windows and Linux.
-
-## Migration
-
-| Today | After |
-|---|---|
-| `state.py` | `contracts/state.py` |
-| `adapter.py` | `adapters/filter_input.py` |
-| `graph.py` | `graph/builder.py`, `graph/routing.py`, `nodes/` |
-| `main.py` | `src/decoyai_pipeline/main.py` |
-| `pytest.ini` | `pyproject.toml` |
-| `tests/test_adapter.py` | `tests/unit/test_filter_input.py` |
-| `tests/test_graph.py` | `tests/integration/test_graph.py` |
-
-- Files move with `git mv` to keep their history. Imports change from `from graph import ...` to `from decoyai_pipeline.graph.builder import ...`.
-- Stage 1 changes no behavior: the same 10 tests pass with only their imports updated.
-- In Stage 4 the graph tests move to `ainvoke`, because `invoke` does not support async nodes, and `final` changes from a dict to `FinalResult`.
-- Reused as they are: `start_filter()`, `Filter.check()`, `parse()`, `sender_domain_of()`, the results table in `conftest.py`, and the three sample `.eml` files. `decision_from_template()` is reused with English text.
 
 ## Stage details
 
@@ -235,7 +138,7 @@ Failure handling is built together with the component it protects, and tests are
 
 ### Stage 7: Documentation and cleanup
 - **Objective:** documents that describe the system as it is, with one authority per topic.
-- **Files:** the remaining documents in Document classification, both READMEs, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (decide whether to keep it).
+- **Files:** the remaining documents in Document classification, `docs/limitations.md` (new), a README in each component folder, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (decide whether to keep it).
 - **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. The Windows validation checklist was written in Stage 6.
 - **Expected behavior:** no functional change.
 - **Validation:** documented commands are run exactly as written; links work; no topic has two authorities; no Hebrew remains in active documents, code or output, except the Parser's encoding test.
@@ -267,11 +170,11 @@ Failure handling is built together with the component it protects, and tests are
 | `docs/pipeline/plan.md` (current text) | Superseded | Archived; this plan takes its place | 0 |
 | `docs/pipeline/phase-b-guide-he.md` | Superseded | Archived | 0 |
 | `docs/pipeline/langgraph-work-plan-he.pdf` | Superseded | Archived | 0 |
-| `docs/filter/plan.md` | Superseded | Its stages are finished or move to this plan. Safe-download rules move to `instructions.md`, then archived | 7 |
+| `docs/filter/plan.md` | Superseded | Its stages are finished or moved to this plan. Safe-download rules moved to `instructions.md`; archived | 7 |
 | Six Hebrew Filter PDFs (stages 2-6, run guide) | Superseded as instructions | Archived as background material | 7 |
 | `docs/filter/Filter_Summary_Short.pdf` | Possibly redundant | Archived; confirm against `instructions.md` | 7 |
 
-Each PDF is read before it is moved. No document is proposed for deletion. Archive rules are in [docs/README.md](../README.md).
+All actions are done. Each PDF was read before it was moved, and no document was deleted. Archive rules are in [docs/README.md](../README.md).
 
 ## Trade-offs and risks
 
@@ -304,7 +207,7 @@ With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
 
 ## Definition of done for the milestone
 
-The checked items were verified in Stage 6 and are checked again in Stage 8.
+The checked items were verified in Stages 6 and 7 and are checked again in Stage 8.
 
 - [x] The project installs in a clean environment
 - [x] Existing Parser and Filter functionality is preserved
@@ -316,8 +219,8 @@ The checked items were verified in Stage 6 and are checked again in Stage 8.
 - [x] The user-facing output contains only the verdict and the explanation
 - [x] All automated tests pass
 - [x] The generated graph diagram matches the implementation and `architecture.md`
-- [ ] Documentation is accurate, with one authority per topic
-- [x] No secrets, virtual environments, temporary files or private email data are committed
+- [x] Documentation is accurate, with one authority per topic
+- [ ] No secrets, virtual environments, temporary files or private email data are committed. This branch added none. Open: some Parser documents and one expected-result file, already on `main`, quote a real email from our dataset, and the team must decide what to do with them
 - [ ] The Windows checklist was performed by the team, and the project was tested on Python 3.14
 - [ ] Both developers can explain the system
 - [ ] The branch is ready for a final code review

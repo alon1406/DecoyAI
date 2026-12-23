@@ -1,6 +1,6 @@
 # decoyai-pipeline
 
-The LangGraph pipeline that connects the Parser, the Filter and, in later stages, the agents.
+The LangGraph pipeline that connects the Parser, the Filter and the agents. The agents are placeholders today.
 Install, test and run commands are in the [project README](../../README.md). The design is in [architecture.md](../../docs/pipeline/architecture.md).
 
 ## Layout
@@ -18,7 +18,31 @@ Install, test and run commands are in the [project README](../../README.md). The
 | `tests/integration/` | The whole graph, the command from download to output, and privacy |
 | `tests/data/` | Synthetic sample emails. Never add real ones |
 
-All code is under `src/decoyai_pipeline/`. Run emails with `run_email` or `run_batch`, never with the graph directly: they isolate failures and keep emails out of outside tracing.
+All code is under `src/decoyai_pipeline/`.
+
+## Run emails from code
+
+```python
+import asyncio
+
+from phishfilter.startup import start_filter
+
+from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
+from decoyai_pipeline.contracts.results import to_user_output
+from decoyai_pipeline.execution.runner import run_batch
+from decoyai_pipeline.graph.builder import build_graph
+
+the_filter, report = start_filter()            # once per program
+graph = build_graph(the_filter, PLACEHOLDERS)  # once per program
+
+runs = asyncio.run(run_batch(graph, [raw_1, raw_2]))  # bytes in, results in the same order
+for run in runs:
+    print(to_user_output(run.final))           # run.final itself is internal
+```
+
+`run_email`, `run_batch` and the command are the only supported ways to process an email.
+
+> **Warning.** Never call the compiled graph directly (`graph.ainvoke(...)`) with a real email. If LangSmith tracing is switched on in the environment, LangGraph sends the complete raw email to an outside service. Only `run_email` switches this off, and `run_batch` and the command use it. A direct call also loses the emergency result. Details: [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).
 
 ## Import rules
 
@@ -56,7 +80,7 @@ async def linguistic(given: LinguisticInput) -> AnalysisResult:
 
 
 agents = replace(PLACEHOLDERS, linguistic=linguistic)
-app = build_graph(the_filter, agents)
+graph = build_graph(the_filter, agents)
 ```
 
 - Raise an exception on failure. `safe_call` turns it into a `failed` result, or `timeout` for a `TimeoutError`. Libraries often have their own timeout exceptions, so raise `TimeoutError` from them.

@@ -1,6 +1,6 @@
 # DecoyAI Pipeline Architecture
 
-**Status:** approved, being implemented (see [plan.md](plan.md)) · **Updated:** 2026-12-23
+**Status:** approved and implemented, with placeholder agents · **Updated:** 2026-12-23
 
 This is the only authority for the graph, the State, the contracts and the pipeline's behavior. It is the English version of the architecture agreed on 2026-12-23, with the decisions made while planning the implementation. Those additions are listed in [Decisions](../decisions.md).
 
@@ -160,7 +160,6 @@ UserOutput:          verdict, explanation        (projected from FinalResult)
 - `skipped` exists only for verification. It means the verifier was not called because both analyses failed.
 - An agent call that raises becomes `failed`; a `TimeoutError` becomes `timeout`. Every result is validated again after the call. A result that is invalid, of the wrong type, or meant for another call (another analyst, another level, or `skipped`) becomes `failed`.
 - Cancelling a run is not an agent failure, so it is passed on.
-
 - Validation errors of the contracts do not quote the rejected value, which may be email text.
 - `FinalResult` accepts only the pairs of `verdict` and `reason` in section 7. So a failure that prevents a decision can never be reported as `legitimate`. A partial failure is different: if the Orchestrator still has enough evidence and decides, the reason is `orchestrator_decision`, its verdict stands, and the failure is listed in `failures`.
 
@@ -229,6 +228,16 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 - `run_batch(graph, emails, max_concurrent)` returns the results in the order of the emails, in whatever order they finish. The duration of a run does not include the wait for a free place.
 - Cancelling is not a failed email, so it is passed on.
 
+**Supported ways to process an email.** There are exactly three, and all of them go through `run_email`:
+
+| Way | Use it for |
+|---|---|
+| `run_email(graph, raw)` | One email, from code |
+| `run_batch(graph, emails)` | Several emails, from code |
+| `decoyai-pipeline a.eml b.eml` | Files, from a terminal |
+
+Calling the compiled graph directly (`ainvoke`, `astream` or any other method of LangGraph) is **not supported** for processing emails. It skips the failure isolation, the emergency result, and the privacy protection in section 9. Only tests do it, with made-up emails.
+
 **Command line.** `decoyai-pipeline a.eml b.eml` prints, for each file, its name and its `UserOutput` as JSON in plain ASCII, so an explanation cannot imitate other output or control the terminal. Notes and errors go to standard error, with exception class names only. A file that cannot be read is reported there, and the other files are still analyzed. Control characters in a file name are printed as `?`.
 
 The exit code is 1 if a file could not be read or an email ended with `pipeline_error`, and then every available result is still printed. A verdict never changes the exit code, and neither does a failure that the graph handled itself, such as a failed agent or an email that could not be parsed.
@@ -244,8 +253,9 @@ The exit code is 1 if a file could not be read or an email ended with `pipeline_
 
 **Privacy requirement: no telemetry.** Email content and internal processing data must not be transmitted to external services through telemetry, tracing, or debugging mechanisms.
 
-- LangGraph can send the whole State, with the raw email, to the LangSmith service when tracing is switched on by environment variables such as `LANGSMITH_TRACING`. `run_email` always switches this off, so it also holds for `run_batch` and the command. Running the compiled graph directly is not protected and is only for tests.
-- Tests run each of these three with tracing switched on and check that nothing is sent.
+- LangGraph can send the whole State, with the raw email, to the LangSmith service when tracing is switched on by environment variables such as `LANGSMITH_TRACING`. `run_email` always switches this off, so it also holds for `run_batch` and the command.
+- **Risk:** the compiled graph has no protection of its own. If someone calls it directly on a computer where tracing is switched on, the complete raw email and all results are sent to LangSmith. A test shows that this really happens. Use only the three supported ways in section 8.
+- Tests run each of the three supported ways with tracing switched on and check that nothing is sent.
 - If the obsolete variable `LANGCHAIN_TRACING` or `LANGCHAIN_HANDLER` is set, LangChain refuses to run without tracing. Nothing is sent, but every email ends with `pipeline_error` until the variable is removed.
 - A new library that has its own telemetry must have it switched off, with a test.
 
@@ -260,11 +270,13 @@ These remain requirements of the complete system. The skeleton measures time but
 
 ## 11. Deferred
 
-- **Later phases:** real LLM agents, prompts, provider and model choice, RAG and vector database, the detailed suspicion and evidence model, professional decision logic, quality evaluation, and measuring how often the system abstains.
-- **For the Verification agent (Phase C):** how to treat listed subdomains of shared-hosting providers, which the Filter skips on purpose (see [Decisions](../decisions.md), open decisions).
-- **For debugging real agents (Phase C):** only the exception class name of a failure is kept, so the cause can be unclear. A safe way to record more is still needed. Library timeouts must be converted to `TimeoutError` by the agent.
-- **Before real agents:** timeout limits and their enforcement. Until then a stuck agent blocks its own email. Also the open decisions on real agents in [Decisions](../decisions.md): what email-derived text may reach the Orchestrator, and what text the Verification agent needs.
-- **Parser Increments 2 and 3:** multipart emails, HTML text, links, quoted-printable and base64. Until then the agents have no body for most real emails.
-- **Not to be added now:** automatic retries, or a quota on `suspicious` results.
-- **Roles planned for the real agents:** Linguistic looks for social-engineering cues (urgency, threat, authority, unusual requests). Attacker asks what the recipient is asked to do and whether a plausible attack scenario exists. Verification is the only agent that calls external sources; it checks sender identity and link destinations and reports what was and was not verified.
+The skeleton has no time limits, so a stuck agent blocks its own email. This and every other limitation, and the planned next steps, are in [limitations.md](../limitations.md).
+
+Part of the design, for the real agents:
+
+- **Linguistic** looks for social-engineering cues (urgency, threat, authority, unusual requests).
+- **Attacker** asks what the recipient is asked to do and whether a plausible attack scenario exists.
+- **Verification** is the only agent that calls external sources. It checks sender identity and link destinations and reports what was and was not verified.
 - **Continuous learning:** analyst-approved edge cases go to the Vector DB, never to the Filter's blacklist.
+
+Not to be added now: automatic retries, or a quota on `suspicious` results.

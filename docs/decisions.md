@@ -31,6 +31,9 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Duration | Kept in `EmailRun`, next to the `FinalResult`. It is internal and not printed |
 | Outside tracing | Privacy requirement: email content and internal processing data must not be transmitted to external services through telemetry, tracing, or debugging mechanisms. LangSmith tracing is therefore always off |
 | Command output | Standard output has only file names and `UserOutput`. Everything else goes to standard error |
+| Supported execution | Emails are processed only through `run_email`, `run_batch` or the `decoyai-pipeline` command. Calling the compiled graph directly is not supported, because it skips failure isolation and the tracing protection |
+| Domain in the Filter's explanation | Allowed, because it is limited to the validated domain from the list, never the sender's own text |
+| Documents | Limitations and future work live only in [limitations.md](limitations.md) |
 | Exit code | 1 if a file could not be read or an email ended with `pipeline_error`. Verdicts never change it |
 | Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
@@ -62,6 +65,24 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | 2026-12-16 | The two analysts run in parallel, and verification starts only after both finish |
 | 2026-12-21 | Documentation lives under `docs/<part>/`; `nodes/` holds code |
 
+## Why the main choices were made
+
+| Choice | Reason |
+|---|---|
+| The Filter runs before the agents | A known phishing domain needs no analysis. It saves time and model calls, and gives a clear, factual reason |
+| The two analysts run in parallel and cannot see each other's result | Shorter waiting, and two independent views of the email |
+| One shared verification after both, instead of one per analyst | It can group similar suspicions, drop duplicates and compare linguistic with technical findings. The price is waiting for the slower analyst |
+| Only the Orchestrator decides, without voting or numeric scores | A suspicion is not proof. One place weighs the quality of the evidence |
+| L2 at most once, and no retries | No endless loop, and a predictable cost and time |
+| `suspicious` in addition to `phishing` and `legitimate` | Uncertainty and failures must not look like a clear answer |
+| One `finalize` node | Every path ends with the same kind of result, checked in one place |
+| Separate `FinalResult` and `UserOutput` | The team sees reasons and failures; the user sees only what helps them |
+| Agents are passed in through `Agents`, each with its own input | A placeholder can be replaced without changing the graph, and each agent sees only what it needs |
+| Every agent call goes through `safe_call`, and every email through `run_email` | One failure affects one agent or one email, and email text never enters an error message |
+| Missing, empty and unsupported data are kept apart | An agent must not read "we could not see the links" as "there are no links" |
+| Placeholders before real agents | The order of execution, the contracts and the failure paths can be tested without the cost and randomness of a model |
+| One installable package, separate from the Parser and the Filter | Clear responsibilities, and each component can be tested alone |
+
 ## Superseded decisions
 
 | Date | Decision | Replaced by |
@@ -78,21 +99,15 @@ The only log of project-level and pipeline decisions. Component decisions live i
 
 ## Open decisions
 
-Do not assume an answer to these.
+Do not assume an answer to these. Known limitations that need work rather than a decision, such as the Parser's missing increments and the age of the Filter's list, are in [limitations.md](limitations.md).
 
 | Topic | State |
 |---|---|
 | Source of `sender_domain` | `From` is used today. `Return-Path`, or both, is still possible |
 | Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
 | Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. Kept open for the real-agents phase (Phase C). No timeout is enforced before then |
-| Machine-readable batch output | For future consideration: the whole batch as JSON or JSONL. Today each result is a separate JSON object under its file name. Not implemented |
-| Age of the upstream list | The Filter knows when it downloaded the list, not when upstream last changed it. Recorded as a known limitation, for future consideration |
 | Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
-| Other Filter source concerns | Checksum timing and trust in the upstream account: known limitations in [filter/instructions.md](filter/instructions.md), for future consideration |
-| Platforms | Tested on Linux with Python 3.12 and 3.14. Windows is checked by the team before the merge, with the steps in the [project README](../README.md) |
 | Shape of a link for the agents | Only the target is passed today. The Parser should extract both the target and the visible text, which helps reveal disguised links. The input changes when the Parser extracts links |
-| Parser Increments 2 and 3 | Needed before real agents are useful: multipart, HTML, quoted-printable and base64 bodies cannot be read yet. Not part of the current milestone |
-| Parser coverage on our dataset | Not measured. Count how many emails give a readable body, before and after the Parser increments |
 | Email text that reaches the Orchestrator | Two ways exist: a Filter note can name the sender's domain, and a real agent may quote the email in its suspicions or findings. Review both when the prompts are designed |
 | Details of agent failures | Only the exception class name is kept. For real agents, decide on a safe way to record more without email text (Phase C) |
 | Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |

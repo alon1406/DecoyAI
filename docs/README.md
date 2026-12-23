@@ -2,43 +2,45 @@
 
 Start here to find the current state of the project and the right document for each topic.
 
+**New to the project?** Read in this order: the [project README](../README.md) (what it is, install, run), [pipeline/architecture.md](pipeline/architecture.md) (how it works), [decisions.md](decisions.md) (why it is built this way), [limitations.md](limitations.md) (what is missing). Then read the README in the folder you work on.
+
 ## Status
 
 Updated: 2026-12-23
 
 | Part | Code | State | Next |
 |---|---|---|---|
-| Pipeline | `nodes/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: end-to-end validation (Stage 6) awaiting review | See [pipeline/plan.md](pipeline/plan.md) |
-| Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (HTML text and links), after the current milestone |
+| Pipeline | `nodes/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 7 (documentation) awaiting review | Stage 8, final review. See [pipeline/plan.md](pipeline/plan.md) |
+| Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (multipart, HTML text and links), after the current milestone |
 | Filter | `nodes/filterNode` | Done. List download repaired in Stage 1.5 | - |
-| Agents and Orchestrator | - | Placeholder agents, connected to the complete graph | Real agents, after the current milestone |
+| Agents and Orchestrator | `nodes/pipeline`, `agents/` | Placeholder agents, connected to the complete graph | Real agents, after the current milestone |
 | UI (mock mail client) | - | Not started | - |
 
 ## One authority per topic
 
 | Topic | Document |
 |---|---|
-| Overview, install, run, test | [README.md](../README.md) |
+| Overview, install, configure, run, test | [README.md](../README.md) |
 | Working rules, for developers and AI assistants | [CLAUDE.md](../CLAUDE.md) |
 | **Current work (the only active plan)** | [pipeline/plan.md](pipeline/plan.md) |
 | Architecture, State, contracts, constraints | [pipeline/architecture.md](pipeline/architecture.md) |
-| Project decisions, active and open | [decisions.md](decisions.md) |
+| Project decisions, active and open, and why | [decisions.md](decisions.md) |
+| **Known limitations and future work** | [limitations.md](limitations.md) |
 | Pipeline package layout and import rules | [nodes/pipeline/README.md](../nodes/pipeline/README.md) |
 | Parser output | [parser/normalized-email-v1.md](parser/normalized-email-v1.md) |
 | Parser decisions | [parser/decision-log.md](parser/decision-log.md) |
 | Filter rules and decisions | [filter/instructions.md](filter/instructions.md) |
+| Parser and Filter code layout and commands | [nodes/parserNode/README.md](../nodes/parserNode/README.md), [nodes/filterNode/README.md](../nodes/filterNode/README.md) |
 
 If two documents disagree, the one listed here for that topic wins. Report the disagreement so it can be fixed.
 
 ## Reference only
 
-These are not active plans. They will be updated or archived in Stage 7 of the current plan.
+Not an active plan.
 
 | Document | Note |
 |---|---|
 | [parser/implementation-plan.md](parser/implementation-plan.md) | Increments 2 to 4 are future work |
-| [filter/plan.md](filter/plan.md) | Its stages are finished. Its open integration items are covered by the pipeline plan |
-| `filter/*.pdf` | Background material on the Filter, in Hebrew |
 
 [archive/](archive/README.md) holds superseded documents. Nothing in it is an instruction.
 
