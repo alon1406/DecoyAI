@@ -1,65 +1,49 @@
-# DecoyAI — מסמכי עבודה ותוכניות
+# DecoyAI Documentation
 
-כל התוכניות והמסמכים של הבנייה נמצאים כאן, **תיקייה אחת לכל חלק**.
-הקוד נשאר תחת `nodes/`. כאן רק תוכניות, החלטות והסברים.
+Start here to find the current state of the project and the right document for each topic.
 
-**בכל פעם שיושבים לעבוד:** קוראים קודם את טבלת "איפה אנחנו" למטה, ואחר כך את `plan.md` של החלק שעובדים עליו.
+## Status
 
----
+Updated: 2026-12-23
 
-## איפה אנחנו
+| Part | Code | State | Next |
+|---|---|---|---|
+| Pipeline | `nodes/pipeline` | Parser and Filter connected in LangGraph. Pipeline Foundation in progress | See [pipeline/plan.md](pipeline/plan.md) |
+| Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (HTML text and links), after the current milestone |
+| Filter | `nodes/filterNode` | Done. **Known problem:** the list download returns 404 | See open decisions in [decisions.md](decisions.md) |
+| Agents and Orchestrator | - | Placeholders only, part of the current milestone | Real agents, after the current milestone |
+| UI (mock mail client) | - | Not started | - |
 
-עודכן לאחרונה: **21.12.2026** (אלון)
+## One authority per topic
 
-| חלק | אחראי | קוד | מצב | הצעד הבא |
-|---|---|---|---|---|
-| **Filter** | אלון | `nodes/filterNode` | גמור. 179 טסטים עוברים | Stage 5 (שילוב) נעשה עכשיו דרך ה-pipeline |
-| **Parser** | דניאל | `nodes/parserNode` | Increment 1 גמור. 129 עוברים, 13 skipped | Increment 2: MIME alternatives וקישורים |
-| **Pipeline (LangGraph)** | אלון + דניאל | `nodes/pipeline` | Phase A גמור חוץ מציור Mermaid. Phase B נפתח 21.12 | Phase A צעד 8 (Mermaid), ואז **B0**: החלטות עם דניאל |
-| **סוכנים (Linguistic, Attacker, Verification)** | — | — | placeholders ב-Phase B. סוכנים אמיתיים ב-Phase C (נעול) | אחרי Phase B ובחירת ספק LLM |
-| **Orchestrator** | — | — | כלל פשוט ב-Phase B. LLM ב-Phase C (נעול) | אחרי Phase B |
-| **UI (mock mail client)** | — | — | לא התחיל | — |
+| Topic | Document |
+|---|---|
+| Overview, install, run, test | [README.md](../README.md) |
+| Working rules, for developers and AI assistants | [CLAUDE.md](../CLAUDE.md) |
+| **Current work (the only active plan)** | [pipeline/plan.md](pipeline/plan.md) |
+| Architecture, State, contracts, constraints | [pipeline/architecture.md](pipeline/architecture.md) |
+| Project decisions, active and open | [decisions.md](decisions.md) |
+| Parser output | [parser/normalized-email-v1.md](parser/normalized-email-v1.md) |
+| Parser decisions | [parser/decision-log.md](parser/decision-log.md) |
+| Filter rules and decisions | [filter/instructions.md](filter/instructions.md) |
 
----
+If two documents disagree, the one listed here for that topic wins. Report the disagreement so it can be fixed.
 
-## מבנה התיקייה
+## Reference only
 
-```
-docs/
-├── README.md                  this file: where we are + index
-├── filter/
-│   ├── plan.md                stages and checkboxes
-│   ├── instructions.md        rules, decisions log, open decisions
-│   └── *.pdf                  Hebrew explanations per stage, run guide, summary
-├── parser/
-│   ├── implementation-plan.md increments and acceptance checks
-│   ├── decision-log.md        decisions and experiments
-│   └── normalized-email-v1.md the output contract (read by a Parser test)
-└── pipeline/
-    ├── plan.md                phases A/B/C with checkboxes (the main plan now)
-    ├── phase-b-guide-he.md    step-by-step explanation of Phase B
-    └── langgraph-work-plan-he.pdf  Hebrew explanation of Phase A
-```
+These are not active plans. They will be updated or archived in Stage 7 of the current plan.
 
-**כלל: חלק חדש = תיקייה חדשה כאן.** כשמתחילים חלק חדש (למשל סוכן אמיתי ב-Phase C, ה-UI, ה-History Store):
-1. פותחים `docs/<part>/` עם `plan.md` משלו: צעדים עם checkboxes ו-"Check" לכל צעד, באותו סגנון כמו `docs/pipeline/plan.md`.
-2. מוסיפים שורה לטבלה "איפה אנחנו".
-3. כל המסמכים של החלק (תוכניות, מדריכים, PDF-ים, החלטות) נשמרים בתיקייה שלו, אף פעם לא תחת `nodes/`.
+| Document | Note |
+|---|---|
+| [parser/implementation-plan.md](parser/implementation-plan.md) | Increments 2 to 4 are future work |
+| [filter/plan.md](filter/plan.md) | Its stages are finished. Its open integration items are covered by the pipeline plan |
+| `filter/*.pdf` | Background material on the Filter, in Hebrew |
 
-הכלל כתוב גם ב-`CLAUDE.md`, כך ש-Claude ב-Cursor עובד לפיו.
+[archive/](archive/README.md) holds superseded documents. Nothing in it is an instruction.
 
----
+## Keeping this up to date
 
-## נוהל סנכרון (אלון ודניאל)
-
-**בתחילת ישיבת עבודה:**
-1. `git pull` על הענף שעובדים עליו.
-2. קוראים את "איפה אנחנו" ואת `plan.md` של החלק. הצעד הנוכחי = **הצעד הראשון שלא מסומן**.
-
-**בסוף ישיבת עבודה:**
-1. מסמנים ב-`plan.md` את הצעדים שה-Check שלהם עבר.
-2. מעדכנים את השורה של החלק בטבלה "איפה אנחנו" ואת התאריך.
-3. החלטה חדשה → נכתבת ביומן ההחלטות ב-`CLAUDE.md` (ברמת הפרויקט), או ב-`instructions.md` / `decision-log.md` של החלק.
-4. commit ו-push, כדי שהשני יראה.
-
-**עוזרי AI (Claude ב-Cursor, Claude בצ'אט)** לא חולקים זיכרון. מבחינתם, מה שלא כתוב בקבצים האלה לא קרה.
+- Update the status table when a stage is completed.
+- Record a new decision in its log before writing the code that depends on it.
+- A new part of the system gets its own folder, `docs/<part>/`, and a row in the tables above. There is still only one active plan at a time, named above.
+- Replaced documents move to `archive/` with a banner and a row in its index. Nothing is deleted without approval.
