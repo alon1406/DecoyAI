@@ -29,8 +29,9 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Final verdict and reason | Each reason allows only its approved verdicts, so a failure that prevents a decision can never become `legitimate`. A partial failure does not overrule a decision the Orchestrator still made |
 | Agent calls | Every agent call goes through `safe_call`: always a valid result, one attempt, only the exception class name is kept |
 | Duration | Kept in `EmailRun`, next to the `FinalResult`. It is internal and not printed |
-| Outside tracing | LangSmith tracing is always off, because it would send the raw email to an outside service |
+| Outside tracing | Privacy requirement: email content and internal processing data must not be transmitted to external services through telemetry, tracing, or debugging mechanisms. LangSmith tracing is therefore always off |
 | Command output | Standard output has only file names and `UserOutput`. Everything else goes to standard error |
+| Exit code | 1 if a file could not be read or an email ended with `pipeline_error`. Verdicts never change it |
 | Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
 | Run identity | `email_id` is created exactly once per run and kept in emergency results |
@@ -84,6 +85,7 @@ Do not assume an answer to these.
 | Source of `sender_domain` | `From` is used today. `Return-Path`, or both, is still possible |
 | Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
 | Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. Kept open for the real-agents phase (Phase C). No timeout is enforced before then |
+| Machine-readable batch output | For future consideration: the whole batch as JSON or JSONL. Today each result is a separate JSON object under its file name. Not implemented |
 | Age of the upstream list | The Filter knows when it downloaded the list, not when upstream last changed it. Recorded as a known limitation, for future consideration |
 | Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
 | Other Filter source concerns | Checksum timing and trust in the upstream account: known limitations in [filter/instructions.md](filter/instructions.md), for future consideration |

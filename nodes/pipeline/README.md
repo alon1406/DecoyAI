@@ -15,7 +15,7 @@ Install, test and run commands are in the [project README](../../README.md). The
 | `nodes/` | LangGraph node functions: `intake.py` (Parser and Filter), `analysis.py` (both analysts), `verification.py` (L1 and L2), `orchestrator.py`, `finalize.py` (final result and explanations) |
 | `graph/` | `builder.py` builds the graph; `routing.py` names the next node |
 | `tests/unit/` | One module at a time |
-| `tests/integration/` | The whole graph |
+| `tests/integration/` | The whole graph, the command from download to output, and privacy |
 | `tests/data/` | Synthetic sample emails. Never add real ones |
 
 All code is under `src/decoyai_pipeline/`. Run emails with `run_email` or `run_batch`, never with the graph directly: they isolate failures and keep emails out of outside tracing.

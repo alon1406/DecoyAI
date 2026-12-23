@@ -50,8 +50,8 @@ Results go to standard output. Notes and errors, such as a file that could not b
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Every file was analyzed |
-| 1 | A file could not be read, or the Filter could not start |
+| 0 | Every file was analyzed, whatever the verdicts |
+| 1 | A file could not be read, an email could not be analyzed because of an unexpected technical problem, or the Filter could not start. All available results are still printed |
 | 2 | No file was given |
 | 130 | Stopped with Ctrl+C |
 
@@ -64,3 +64,53 @@ To check the real download separately, in a temporary database, run this in `nod
 ```bash
 python -m offline.check_live_source
 ```
+
+If every email ends with "an unexpected technical problem", check that the obsolete environment variables `LANGCHAIN_TRACING` and `LANGCHAIN_HANDLER` are not set.
+
+## Validate on Windows and on Python 3.14
+
+To be done by the team on Windows before the merge. Use PowerShell, and Python from python.org, not from MSYS2.
+
+1. Install from the repository root:
+
+   ```powershell
+   py -3.12 -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python --version
+   pip install -r requirements-dev.txt
+   pip check
+   ```
+
+   If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first. It affects only the open window. Expected from `pip check`: `No broken requirements found.`
+
+2. Run the tests:
+
+   ```powershell
+   cd nodes\parserNode;  python -m pytest -q; cd ..\..
+   cd nodes\filterNode;  python -m pytest -q; cd ..\..
+   cd nodes\pipeline;    python -m pytest -q; cd ..\..
+   ```
+
+   Expected: no failures. Some tests are skipped: Parser tests that need private emails, and tests that Windows does not allow.
+
+3. Run the samples:
+
+   ```powershell
+   cd nodes\pipeline\tests\data
+   decoyai-pipeline blacklisted_phishing.eml legit_google.eml no_from.eml; $LASTEXITCODE
+   decoyai-pipeline legit_google.eml missing.eml; $LASTEXITCODE
+   cd ..\..\..\..
+   ```
+
+   Expected from the first command: three times `pending`, then 0. The domain in `blacklisted_phishing.eml` is made up, so it is only on the list of the tests. Expected from the second: one `pending`, one error about `missing.eml`, then 1.
+
+4. Repeat with Python 3.14 in a second environment. Run `deactivate`, then the steps above with these two lines in place of the first two:
+
+   ```powershell
+   py -3.14 -m venv .venv314
+   .venv314\Scripts\Activate.ps1
+   ```
+
+   On Linux: `python3.14 -m venv .venv314` and `source .venv314/bin/activate`. Do not commit `.venv314`.
+
+Write down the Windows version, both Python versions, and the last line of each test run.
