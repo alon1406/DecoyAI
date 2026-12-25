@@ -19,7 +19,7 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 7 | Documentation and cleanup | Done, approved 2026-12-23 |
 | 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
 | 8A | Final review | Done, approved 2026-12-25 |
-| 8B | Approved fixes | In progress |
+| 8B | Approved fixes | Awaiting review |
 | 8C | Final validation and PR preparation | Not started |
 
 ## Scope
@@ -157,21 +157,33 @@ Failure handling is built together with the component it protects, and tests are
 - **Depends on:** Stage 7.
 - **Done when:** the current files hold no real email. **Not in scope:** the Git history, which still holds both emails.
 
-### Stage 8: Final review and merge preparation
-- **Objective:** a branch ready for team review.
-- **Files:** the full diff; no new features.
-- **Approach:** review the diff, check for secrets, `.venv`, databases and private emails, and draft the PR.
-- **Expected behavior:** no functional change.
-- **Validation:** the milestone Definition of Done below, item by item, and the result of the team's Windows checklist, including Python 3.14.
+### Stage 8A: Final review
+- **Objective:** an independent, read-only review of the whole branch.
+- **Result:** 15 findings, no defect in the design of the graph. No file changed.
 - **Depends on:** Stage 7.5.
-- **Done when:** every item passes and the PR draft is ready for the team. Pushing, opening the PR and merging are three separate approvals.
+
+### Stage 8B: Approved fixes
+- **Objective:** fix the findings approved on 2026-12-25, without changing the architecture, the routing, the contracts, the Parser's behavior or the Filter's rules.
+- **Fixed:** line endings and the Windows checklist (finding 2); tracing in threads of an agent (3); notes about attachments, repeated and lost headers (4); tests for unprotected rules (5); cancellation inside an agent (7); placeholders in the internal result (8); documents (9); Ctrl+C at every step (10); length of an explanation (11).
+- **Documented only,** in [limitations.md](../limitations.md): how the sender is read (6), slow headers (12), a list that shrinks (13), the time of the download (14), redirects (15).
+- **Decided:** the dataset stays public for now (1). See [decisions.md](../decisions.md).
+- **Validation:** every new rule was broken on purpose, and a test failed each time. All suites pass in a clean installation on both Python versions.
+- **Depends on:** Stage 8A.
+- **Done when:** the fixes are approved.
+
+### Stage 8C: Final validation and PR preparation
+- **Objective:** a branch ready for the team to merge.
+- **Approach:** in this order: an approved push of the feature branch, because the team needs it for the next step; the Windows checklist, on a real Windows computer; the Definition of Done below, item by item; a draft of the PR.
+- **Expected behavior:** no functional change.
+- **Depends on:** Stage 8B.
+- **Done when:** every item passes and the PR draft is ready. Each push, the PR and the merge need their own approval.
 
 ## Document classification
 
 | Document | Class | Action | Stage |
 |---|---|---|---|
-| `docs/parser/normalized-email-v1.md` | Active | No change; a Parser test reads it | - |
-| `docs/parser/decision-log.md` | Active | No change | - |
+| `docs/parser/normalized-email-v1.md` | Active | Examples replaced by synthetic ones; a Parser test reads it | 7.5 |
+| `docs/parser/decision-log.md` | Active | Examples replaced by synthetic ones | 7.5 |
 | `CLAUDE.md` | Needs update | Reduced to working rules and links | 0 |
 | `docs/README.md` | Needs update | Rewritten in English | 0 |
 | `README.md` | Needs update | Entry point with the current commands; updated as they change and completed in Stage 7 | 0, 1, 7 |
@@ -219,9 +231,19 @@ With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
 
 **Parser tests since Stage 7.5:** 145 passed and 4 skipped without private emails, 149 passed with them. The 13 acceptance tests now run everywhere, on a synthetic email.
 
+**Result after Stage 8B, 2026-12-25, commit `0b63832`, in a new clone on Linux:** all five passed again.
+
+| Suite | Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|---|
+| Parser | 145 passed, 4 skipped | the same | the same |
+| Filter | 232 passed | the same | the same |
+| Pipeline | 440 passed | the same | the same |
+
+**Not tested: a real Windows computer.**
+
 ## Definition of done for the milestone
 
-The checked items were verified in Stages 6, 7 and 7.5 and are checked again in Stage 8.
+The checked items were verified again in Stage 8B, on Linux. They are checked once more in Stage 8C.
 
 - [x] The project installs in a clean environment
 - [x] Existing Parser and Filter functionality is preserved
@@ -236,6 +258,7 @@ The checked items were verified in Stages 6, 7 and 7.5 and are checked again in 
 - [x] Documentation is accurate, with one authority per topic
 - [x] The current files hold no secrets, virtual environments, temporary files or private email data (every tracked file scanned in Stage 7.5)
 - [ ] Real emails in the Git history: **not resolved**. Commits already on GitHub, including `main`, still hold two real emails. Cleaning the current files does not remove them. The team must decide whether to accept this or to rewrite the history
-- [ ] The Windows checklist was performed by the team, and the project was tested on Python 3.14
+- [x] The project was tested on Python 3.14 (on Linux)
+- [ ] The Windows checklist was performed by the team, on a real Windows computer
 - [ ] Both developers can explain the system
-- [ ] The branch is ready for a final code review
+- [ ] Stage 8C is done, and the branch is ready to merge
