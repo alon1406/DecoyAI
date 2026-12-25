@@ -1,0 +1,3 @@
+# Tests compare these files byte by byte, so Git must never change their line endings.
+/tests/**/*.eml -text
+/tests/filter/data/*.txt -text
