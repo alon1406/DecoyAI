@@ -253,9 +253,13 @@ The exit code is 1 if a file could not be read or an email ended with `pipeline_
 
 **Privacy requirement: no telemetry.** Email content and internal processing data must not be transmitted to external services through telemetry, tracing, or debugging mechanisms.
 
-- LangGraph can send the whole State, with the raw email, to the LangSmith service when tracing is switched on by environment variables such as `LANGSMITH_TRACING`. `run_email` always switches this off, so it also holds for `run_batch` and the command.
+- LangGraph can send the whole State, with the raw email, to the LangSmith service when tracing is switched on by environment variables such as `LANGSMITH_TRACING`. `run_email` switches this off, so it also holds for `run_batch` and the command.
+- **How.** The setting of one run does not reach a thread that an agent starts, and such a thread may outlive the run. So the first `run_email` switches LangSmith tracing off for the **whole process**, and it stays off. Importing the package or building the graph changes nothing.
+- **Side effect.** Another component of the same process can no longer be traced through environment variables after the first email. It can still switch tracing on for itself in code, with `langsmith.tracing_context(enabled=True)`.
+- **Covered:** the graph, and LangChain or LangSmith code that an agent runs in its own task, in a child task or in any thread, also while several emails run at the same time.
+- **Not covered:** an agent that switches tracing on itself or sends data with its own client; a separate process started by an agent, which reads the environment variables again; the telemetry of any other library; and code that calls `langsmith.configure(enabled=True)` while an email runs. Agents must not do these things. Check this when a real agent is reviewed.
 - **Risk:** the compiled graph has no protection of its own. If someone calls it directly on a computer where tracing is switched on, the complete raw email and all results are sent to LangSmith. A test shows that this really happens. Use only the three supported ways in section 8.
-- Tests run each of the three supported ways with tracing switched on and check that nothing is sent.
+- Tests run each of the three supported ways with tracing switched on, also with an agent that uses threads, and check that nothing reaches a local stand-in for the service. Two control tests show that the same setup does catch a leak.
 - If the obsolete variable `LANGCHAIN_TRACING` or `LANGCHAIN_HANDLER` is set, LangChain refuses to run without tracing. Nothing is sent, but every email ends with `pipeline_error` until the variable is removed.
 - A new library that has its own telemetry must have it switched off, with a test.
 

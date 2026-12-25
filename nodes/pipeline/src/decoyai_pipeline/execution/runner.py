@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from typing import Protocol
 from uuid import uuid4
 
-from langsmith import tracing_context
+import langsmith
 
 from decoyai_pipeline.contracts.results import EmailRun, Failure, FinalResult
 from decoyai_pipeline.contracts.state import State, initial_state
@@ -41,7 +41,12 @@ async def run_email(graph: Graph, raw: bytes) -> EmailRun:
     try:
         # LangGraph sends the whole State, with the email, to an outside service if
         # LANGSMITH_TRACING is set on this computer. Emails must never leave it that way.
-        with tracing_context(enabled=False):
+        # A thread started by an agent does not inherit the setting of this run and may
+        # outlive it, so tracing is switched off for the whole process and stays off. The
+        # context gives a caller that set its own tracing that setting back after the run.
+        # What this does not cover is in architecture.md, section 9.
+        with langsmith.tracing_context(enabled=False):
+            langsmith.configure(enabled=False)
             end = await graph.ainvoke(state)
         final = FinalResult.model_validate(end["final"])
         if final.email_id != state["email_id"]:

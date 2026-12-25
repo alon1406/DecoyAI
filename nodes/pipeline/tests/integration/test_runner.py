@@ -4,6 +4,7 @@ import asyncio
 import inspect
 from types import SimpleNamespace
 
+import langsmith
 import pytest
 from langsmith import utils as langsmith_utils
 from phishfilter.filter import Filter
@@ -125,18 +126,37 @@ def test_cancelling_a_run_is_not_hidden_as_a_result():
 
 
 def test_emails_are_never_sent_to_a_tracing_service(monkeypatch):
+    """What really leaves the process is tested in test_privacy.py."""
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     langsmith_utils.get_env_var.cache_clear()
+    langsmith.configure(enabled=None)  # forget the setting of earlier tests
     try:
         assert langsmith_utils.tracing_is_enabled()  # what this computer asks for
         seen = []
 
         async def look(state):
             seen.append(langsmith_utils.tracing_is_enabled())
+            await asyncio.get_running_loop().run_in_executor(  # a thread without the context
+                None, lambda: seen.append(langsmith_utils.tracing_is_enabled()))
         go(run_batch(FakeGraph(look), [NORMAL, NORMAL]))
-        assert seen == [False, False]
+        assert seen == [False] * 4
+        assert not langsmith_utils.tracing_is_enabled()  # and it stays off
     finally:
         langsmith_utils.get_env_var.cache_clear()
+
+
+def test_the_callers_own_tracing_setting_comes_back_after_the_run():
+    seen = []
+
+    async def look(state):
+        seen.append(langsmith_utils.tracing_is_enabled())
+
+    async def caller():
+        with langsmith.tracing_context(enabled=True):
+            await run_email(FakeGraph(look), NORMAL)
+            seen.append(langsmith_utils.tracing_is_enabled())
+    go(caller())
+    assert seen == [False, True]
 
 
 # ---------- several emails ----------

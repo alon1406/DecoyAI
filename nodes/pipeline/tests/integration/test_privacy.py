@@ -25,7 +25,12 @@ def watch(event, args):
         outside.append(args[1][0])
 sys.addaudithook(watch)
 
+import threading, time
+from dataclasses import replace
+import langsmith
+from langchain_core.runnables import RunnableLambda
 from langchain_core.tracers.langchain import wait_for_all_tracers
+from langsmith.utils import tracing_is_enabled
 from offline.update import UpdateReport
 from phishfilter.filter import Filter
 from decoyai_pipeline import main as cli
@@ -37,9 +42,48 @@ from decoyai_pipeline.graph.builder import build_graph
 raw = b"From: a@x.example\\r\\nSubject: {SECRET}\\r\\n\\r\\n{SECRET}"
 the_filter = Filter([("evil.example", "test")], None)
 graph = build_graph(the_filter, PLACEHOLDERS)
+assert tracing_is_enabled()  # importing the package and building the graph change nothing
+
+calls, late = [], []
+def model(text):
+    """Stands for a model call through LangChain, which is traced if tracing is on."""
+    calls.append(RunnableLambda(lambda given: given).invoke(text))
+
+async def linguistic(given):
+    """An agent that calls the model in its own task and in every kind of thread."""
+    model(given.body)
+    await asyncio.to_thread(model, given.body)
+    await asyncio.get_running_loop().run_in_executor(None, model, given.body)
+    thread = threading.Thread(target=model, args=(given.body,))
+    thread.start()
+    while thread.is_alive():
+        await asyncio.sleep(0.01)
+    def after_the_run():
+        time.sleep(0.3)
+        model(given.body)
+    late.append(threading.Thread(target=after_the_run))
+    late[-1].start()
+    return await PLACEHOLDERS.linguistic(given)
+
+threads = replace(PLACEHOLDERS, linguistic=linguistic)
+threads_graph = build_graph(the_filter, threads)
+
 case = sys.argv[1]
 if case == "graph alone":
     asyncio.run(graph.ainvoke(initial_state("run-1", raw)))
+elif case == "threads with the context only":
+    async def context_only():
+        with langsmith.tracing_context(enabled=False):
+            await threads_graph.ainvoke(initial_state("run-1", raw))
+    asyncio.run(context_only())
+elif case == "run_email, threads":
+    asyncio.run(run_email(threads_graph, raw))
+elif case == "run_batch, threads":
+    asyncio.run(run_batch(threads_graph, [raw] * 5))
+elif case == "switched on by code":
+    langsmith.configure(enabled=True)
+    with langsmith.tracing_context(enabled=True):
+        asyncio.run(run_batch(threads_graph, [raw] * 2))
 elif case == "run_email":
     asyncio.run(run_email(graph, raw))
 elif case == "run_batch":
@@ -48,7 +92,9 @@ elif case == "run_batch":
 elif case == "obsolete variable":
     runs = asyncio.run(run_batch(graph, [raw, raw]))
     assert [run.final.reason for run in runs] == ["pipeline_error"] * 2
-elif case == "command":
+elif case in ("command", "command, threads"):
+    if case == "command, threads":
+        cli.PLACEHOLDERS = threads
     with tempfile.TemporaryDirectory() as folder:
         files = [Path(folder) / f"{{n}}.eml" for n in range(4)]
         for file in files:
@@ -56,6 +102,11 @@ elif case == "command":
         cli.start_filter = lambda: (the_filter, UpdateReport(False, None))
         sys.argv = ["decoyai-pipeline", *map(str, files)]
         assert cli.main() == 0
+for thread in late:
+    thread.join()
+if "threads" in case or late:
+    emails = {{"run_batch, threads": 5, "command, threads": 4, "switched on by code": 2}}.get(case, 1)
+    assert len(calls) == 5 * emails, len(calls)  # every model call really happened
 wait_for_all_tracers()
 assert not outside, outside
 '''
@@ -113,7 +164,16 @@ def test_control_the_graph_alone_would_send_the_email(service):
     assert SECRET.encode() in b"".join(received)
 
 
-@pytest.mark.parametrize("case", ["run_email", "run_batch", "command"])
+def test_control_the_setting_of_one_run_does_not_reach_the_threads_of_an_agent(service):
+    """Why run_email also switches tracing off for the whole process."""
+    address, received = service
+    run_case("threads with the context only", address)
+    assert SECRET.encode() in b"".join(received)
+
+
+@pytest.mark.parametrize("case", [
+    "run_email", "run_batch", "command",
+    "run_email, threads", "run_batch, threads", "command, threads", "switched on by code"])
 def test_nothing_is_sent_and_nothing_is_printed(service, case):
     address, received = service
     printed = run_case(case, address)

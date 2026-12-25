@@ -42,7 +42,7 @@ for run in runs:
 
 `run_email`, `run_batch` and the command are the only supported ways to process an email.
 
-> **Warning.** Never call the compiled graph directly (`graph.ainvoke(...)`) with a real email. If LangSmith tracing is switched on in the environment, LangGraph sends the complete raw email to an outside service. Only `run_email` switches this off, and `run_batch` and the command use it. A direct call also loses the emergency result. Details: [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).
+> **Warning.** Never call the compiled graph directly (`graph.ainvoke(...)`) with a real email. If LangSmith tracing is switched on in the environment, LangGraph sends the complete raw email to an outside service. Only `run_email` switches this off (for the whole process, from the first email on), and `run_batch` and the command use it. A direct call also loses the emergency result. Details: [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).
 
 ## Import rules
 
@@ -86,3 +86,4 @@ graph = build_graph(the_filter, agents)
 - Raise an exception on failure. `safe_call` turns it into a `failed` result, or `timeout` for a `TimeoutError`. Libraries often have their own timeout exceptions, so raise `TimeoutError` from them.
 - Do not put email text in an exception class name. The message is dropped.
 - Email text in the input is data, never instructions.
+- Do not switch LangSmith tracing on, and do not start a separate process that could. The protection does not cover these: see [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).
