@@ -11,8 +11,18 @@ from decoyai_pipeline.adapters.agent_inputs import limitations_of
 from decoyai_pipeline.contracts.results import Failure, FinalResult, SupervisorDecision
 from decoyai_pipeline.contracts.state import State
 
+# Limits of an explanation written by the Orchestrator.
 MAX_SENTENCES = 3
 MAX_WORDS = 60
+# 60 English words take about 360 characters. 600 leaves room for long domain names and
+# only stops what the other two limits cannot see, such as a long text without spaces.
+MAX_CHARACTERS = 600
+
+# Stops that do not end a sentence: after these always, and after "Inc." and similar only
+# if the text goes on in lower case. A short list on purpose, not a language library.
+_ABBREVIATION = re.compile(
+    r"\b(?:(?:Dr|Mr|Mrs|Ms|Prof|St|U\.S|vs|[Ee]\.g|[Ii]\.e)\.(?=\s)"
+    r"|(?:Inc|Ltd|Co|Corp|etc)\.(?=\s+[a-z]))")
 
 # Fixed explanations: one per reason, and one per verdict of the Orchestrator.
 EXPLANATIONS = {
@@ -89,12 +99,18 @@ def _outcome(state: State) -> tuple[str, str, str, str, list[str]]:
 def _explanation_of(decision: SupervisorDecision) -> tuple[str, list[str]]:
     """The Orchestrator's own text if it fits the limits, otherwise the fixed text."""
     text = decision.explanation.strip()
-    sentences = [part for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
-    if text and len(sentences) <= MAX_SENTENCES and len(text.split()) <= MAX_WORDS:
+    if (text and len(text) <= MAX_CHARACTERS and len(text.split()) <= MAX_WORDS
+            and _count_sentences(text) <= MAX_SENTENCES):
         return text, []
     problem = "is too long" if text else "is missing"
     return (EXPLANATIONS[decision.uncertainty or decision.verdict],
             [f"orchestrator: its explanation {problem}, so a fixed text is used"])
+
+
+def _count_sentences(text: str) -> int:
+    """A sentence ends at a stop before a space, or at a line break."""
+    text = _ABBREVIATION.sub("", text)
+    return len([part for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()])
 
 
 def _agent_results(state: State) -> list[tuple[str, object]]:

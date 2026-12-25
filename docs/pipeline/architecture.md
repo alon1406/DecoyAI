@@ -218,7 +218,7 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 | Any other decision | `suspicious` | `no_valid_decision` |
 | Exception outside `finalize` (set by the run wrapper) | `suspicious` | `pipeline_error` |
 
-**User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences and 60 words. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is missing or too long, the template is used and a limitation is recorded.
+**User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences, 60 words and 600 characters. The last limit is a safety limit: 60 English words take about 360 characters, so it only stops text that the other two cannot measure, such as a long text without spaces. A stop after a common abbreviation, such as "Dr." or "e.g.", does not end a sentence. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is missing or too long, the template is used and a limitation is recorded.
 
 **Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user.
 
