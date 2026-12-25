@@ -8,10 +8,10 @@ import random
 import time
 from pathlib import Path
 
-from decoyai.filter.update import DEFAULT_DB
 from decoyai.filter import db
 from decoyai.filter.filter import Filter
 from decoyai.filter.schemas import ParsedEmail
+from decoyai.filter.update import DEFAULT_DB
 
 LEGIT_FILE = Path(__file__).resolve().parent.parent / "tests" / "filter" / "data" / "legit_domains.txt"
 

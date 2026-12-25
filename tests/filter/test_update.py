@@ -14,9 +14,9 @@ import pytest
 import requests
 
 from decoyai.filter import update
-from decoyai.filter.update import FeedError, download, parse_feed, read_part_count, run_update
 from decoyai.filter import db
 from decoyai.filter.lists import is_excluded
+from decoyai.filter.update import FeedError, download, parse_feed, read_part_count, run_update
 
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
 SOURCE = update.SOURCES[0]

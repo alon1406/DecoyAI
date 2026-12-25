@@ -1,2 +1,0 @@
-# Raw emails are bytes. Git must never change their line endings.
-*.eml -text

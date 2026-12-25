@@ -2,7 +2,7 @@
 
 Plain dataclasses (no external dependency) so the Filter can be built and
 tested without the Parser. The pipeline builds a ParsedEmail from the Parser's
-output (decoyai_pipeline/adapters/filter_input.py).
+output (pipeline/adapters/filter_input.py).
 """
 from dataclasses import dataclass, field
 from typing import Literal
