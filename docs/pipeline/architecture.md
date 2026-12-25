@@ -125,17 +125,22 @@ A node picks data from the State, prepares a dedicated input and returns an upda
 | `VerificationInput` | level, sender domain, links, analysis results, limitations (including the Filter's); for L2 also the L1 result and requests |
 | `OrchestratorInput` | agent results, decision history, round, limitations (what could not be read in the email, and the Filter's) |
 
-Inputs keep three situations apart:
+Inputs keep these situations apart:
 
 | Situation | Value | `limitations` |
 |---|---|---|
 | Present but empty | `""` or `[]` | nothing added |
 | Missing from the email | `None` | a "missing" note |
+| Not found, but the email is malformed or its headers were not all read | `None` | a note that says it may have been lost |
 | Not supported by the Parser yet, or failed to decode | `None` | a note naming the capability or the failure |
 
 The Parser does not extract links or HTML text yet (its Increment 2), so `links` is `None` today, not `[]`. It also does not read the parts of a multipart email, or a body in base64 or quoted-printable, so `body` is `None` for those emails, with a "not supported" note. The adapters use this data without a change once the Parser provides it.
 
-Every limitation starts with the name of the field it is about, such as `body: missing from the email`. The notes are fixed text. Messages of Parser issues are never copied, because some of them quote the email. If only part of a value could be read, the value is passed with a "read only partly" note.
+No agent receives attachments, and no input has a field for them. If the email has an attachment, or is a multipart email whose parts were not read, every agent gets an `attachments` note.
+
+If a header appears more than once, the first one is used, and the value comes with a "more than once" note. If only part of a value could be read, it comes with a "read only partly" note.
+
+Every limitation starts with the name of the field it is about, such as `body: missing from the email`. The notes of the adapters are fixed text. Messages of Parser issues are never copied, because some of them quote the email. A note of the Filter is passed on as it is, and one of them names the sender's domain (see section 9).
 
 ### Results
 

@@ -19,11 +19,11 @@ The Linguistic, Attacker, Verification and Orchestrator agents are placeholders 
 | Does not read the parts of a multipart email | No body for most real emails |
 | Does not read HTML text, base64 or quoted-printable bodies | The same |
 | Does not extract links | `links` is `None` for every agent, with a "not supported" note |
-| Does not extract attachments | Agents know nothing about them |
+| Does not extract attachments | Agents are told that an email has an attachment, but not what is in it. For a multipart email they are told only that nobody looked |
 | Enforces only the input size limit (25 MiB) | The other limits in the Parser plan are defined but not enforced yet |
 | Coverage on our dataset is not measured | We do not know how many emails give a readable body |
 
-Missing content is always reported to the agents as a limitation, never as an empty email.
+A subject, body, sender, reply-to address, link or attachment that the agents cannot see is reported to them as a limitation, never as empty. Other problems in the email, such as a repeated `To` header, are not.
 
 ### Filter
 

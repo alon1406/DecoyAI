@@ -124,11 +124,92 @@ def test_header_is_not_called_missing_when_not_all_headers_were_read():
     assert notes_of(adapter.to_linguistic_input(parsed), "subject") == [adapter.MISSING_CUT]
 
 
-def test_email_with_only_an_attachment_has_no_body():
-    raw = mail("Content-Type: application/pdf", "Content-Disposition: attachment")
+# First lines that end the header block, so the headers after them are lost.
+CUT = {"a line that is not a header": "this is not a header",
+       "a byte order mark": "\ufeffX-First: 1"}
+
+
+@pytest.mark.parametrize("first_line", CUT.values(), ids=CUT)
+def test_lost_headers_of_a_malformed_email_are_not_called_missing(first_line):
+    raw = mail(first_line, "From: a@x.example", "Reply-To: b@x.example", "Subject: Hi")
+    given = adapter.to_attacker_input(parse(raw))
+    for field in ("subject", "sender", "reply_to"):
+        assert getattr(given, field) is None
+        assert notes_of(given, field) == [
+            "not found, but the email is malformed, so it may have been lost"]
+    verifier = adapter.to_verification_input(state_of(raw), "l1")
+    assert notes_of(verifier, "sender_domain") == [adapter.MISSING_MALFORMED]
+
+
+def test_headers_that_a_malformed_email_did_not_lose_are_still_read():
+    given = adapter.to_attacker_input(parse(mail("From: a@x.example", "junk", "Subject: Hi")))
+    assert [a.address for a in given.sender] == ["a@x.example"]
+    assert notes_of(given, "sender") == []
+    assert notes_of(given, "subject") == [adapter.MISSING_MALFORMED]
+
+
+# ---------- attachments: no agent receives them, so every agent is told ----------
+
+def every_input(raw: bytes) -> list:
+    """What each of the four agents receives."""
+    parsed, state = parse(raw), state_of(raw)
+    return [adapter.to_linguistic_input(parsed), adapter.to_attacker_input(parsed),
+            adapter.to_verification_input(state, "l1"), adapter.to_orchestrator_input(state)]
+
+
+@pytest.mark.parametrize("headers", [
+    ("Content-Type: application/pdf",),
+    ("Content-Type: text/html", "Content-Disposition: attachment; filename=form.html"),
+    ("Content-Type: message/rfc822",),
+], ids=["pdf", "html file", "attached email"])
+def test_email_with_only_an_attachment_has_no_body_and_says_what_was_not_analyzed(headers):
+    raw = mail("From: a@x.example", *headers)
     given = adapter.to_attacker_input(parse(raw))
     assert (given.body, notes_of(given, "body")) == (None, [adapter.MISSING])
     assert (given.links, notes_of(given, "links")) == (None, [adapter.NO_BODY])
+    for given in every_input(raw):
+        assert notes_of(given, "attachments") == ["present, but not analyzed yet"]
+
+
+@pytest.mark.parametrize("raw, notes", [
+    (NORMAL, []),                                    # there are none, so nothing to say
+    (HTML, []),                                      # the HTML is the body, not an attachment
+    (MULTIPART, [adapter.UNSUPPORTED_MULTIPART]),    # nobody looked, so there may be some
+], ids=["normal", "html body", "multipart"])
+def test_attachments_are_mentioned_only_if_there_may_be_some(raw, notes):
+    for given in every_input(raw):
+        assert notes_of(given, "attachments") == notes
+
+
+# ---------- repeated headers: the first one is used, and the agents are told ----------
+
+def test_repeated_header_has_a_note_in_every_input_that_uses_it():
+    raw = mail("From: a@one.example", "Subject: One", "Reply-To: r@one.example",
+               "from: b@two.example", "SUBJECT: Two", "Reply-To: r@two.example")
+    note = "the header appears more than once, only the first one is used"
+    linguistic, attacker, verifier, orchestrator = every_input(raw)
+    assert (attacker.subject, attacker.sender[0].address) == ("One", "a@one.example")
+    assert verifier.sender_domain == "one.example"
+    assert notes_of(linguistic, "subject") == [note]
+    for field in ("subject", "sender", "reply_to"):
+        assert notes_of(attacker, field) == notes_of(orchestrator, field) == [note]
+    assert notes_of(verifier, "sender_domain") == [note]
+    assert "two.example" not in "".join(given.model_dump_json() for given in every_input(raw))
+
+
+def test_only_the_repeated_header_has_the_note():
+    raw = mail("From: a@one.example", "From: b@two.example", "Subject: Hi", "Reply-To: r@x.example",
+               "To: me@x.example", "To: you@x.example")
+    given = adapter.to_attacker_input(parse(raw))
+    assert notes_of(given, "sender") == [adapter.REPEATED]
+    assert notes_of(given, "subject") == notes_of(given, "reply_to") == []
+
+
+def test_a_header_can_be_both_read_partly_and_repeated():
+    raw = mail("From: junk", "From: b@two.example", "Subject: =?utf-8?q?bad=ZZ?=", "Subject: Hi")
+    given = adapter.to_attacker_input(parse(raw))
+    for field in ("subject", "sender"):
+        assert notes_of(given, field) == [adapter.PARTIAL, adapter.REPEATED]
 
 
 @pytest.mark.parametrize("raw, note", [
@@ -245,14 +326,17 @@ def test_verification_input_must_match_its_level():
             VerificationInput.model_validate(l1 | change)
 
 
-@pytest.mark.parametrize("header, note", [
-    ("To: me@x.example", adapter.MISSING),        # no From header
-    ("From:", adapter.NO_DOMAIN),                 # an empty one
-    ("From: undisclosed", adapter.NO_DOMAIN),     # a name without a domain
+@pytest.mark.parametrize("header, notes", [
+    ("To: me@x.example", [adapter.MISSING]),                       # no From header
+    ("From:", [adapter.NO_DOMAIN]),                                # an empty one
+    ("From: undisclosed", [adapter.NO_DOMAIN, adapter.PARTIAL]),   # a name without a domain
+    # A usable domain is there, but not in the first address, which is the one we use.
+    ("From: Bank, Inc. <a@x.example>", [adapter.NO_DOMAIN, adapter.PARTIAL]),
 ])
-def test_sender_domain_says_why_there_is_none(header, note):
+def test_sender_domain_says_why_there_is_none(header, notes):
     given = adapter.to_verification_input(state_of(mail(header)), "l1")
-    assert (given.sender_domain, notes_of(given, "sender_domain")) == (None, [note])
+    assert (given.sender_domain, notes_of(given, "sender_domain")) == (None, notes)
+    assert "first address" in adapter.NO_DOMAIN
 
 
 # ---------- the Filter's coverage reaches the verifier and the orchestrator ----------
