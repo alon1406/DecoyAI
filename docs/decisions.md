@@ -74,6 +74,7 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Topic | Decision |
 |---|---|
 | Verdict with a mix of real and placeholder agents | When neither analyst completes successfully and at least one of them is `not_implemented`, the verdict is `pending`, whatever the Orchestrator answers. Without an analysis it has nothing to decide from. When both analysts fail, the result stays `suspicious`. When at least one completes, the Orchestrator's decision counts |
+| Tracing during tests | `tests/conftest.py` switches LangSmith tracing off for every test run. Only the privacy tests switch it on, with a server on the same computer. The protection of the program itself does not change |
 
 ### 2026-12-25: Direction of the Database Foundation milestone
 

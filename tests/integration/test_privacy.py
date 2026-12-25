@@ -1,5 +1,7 @@
 """No email leaves the computer, even when tracing is switched on in the environment.
 
+The last tests check the same for the test run itself, which tests/conftest.py protects.
+
 Each case runs in its own process, with the tracing variables set and a local server in
 the place of the tracing service. The first test is the control: it runs the graph
 directly, without run_email, and shows that this setup really does catch a leak.
@@ -10,6 +12,7 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -143,17 +146,21 @@ def service():
     server.server_close()
 
 
-def run_case(case: str, address: str, **more: str) -> str:
-    """Run one case with tracing switched on. Returns everything it printed."""
-    environment = os.environ | {
+def tracing_on(address: str) -> dict[str, str]:
+    """The environment of a computer that sends its traces to this address."""
+    return os.environ | {
         "LANGSMITH_TRACING": "true", "LANGSMITH_TRACING_V2": "true",
         "LANGCHAIN_TRACING_V2": "true",
         "LANGSMITH_ENDPOINT": address, "LANGCHAIN_ENDPOINT": address,
         "LANGSMITH_API_KEY": "not-a-real-key",
         "LANGSMITH_DISABLE_RUN_COMPRESSION": "true",  # so the control can read the text
-    } | more
-    done = subprocess.run([sys.executable, "-c", SCRIPT, case], env=environment, timeout=60,
-                          capture_output=True, text=True, encoding="utf-8")
+    }
+
+
+def run_case(case: str, address: str, **more: str) -> str:
+    """Run one case with tracing switched on. Returns everything it printed."""
+    done = subprocess.run([sys.executable, "-c", SCRIPT, case], env=tracing_on(address) | more,
+                          timeout=60, capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr[-2000:]
     return done.stdout + done.stderr
 
@@ -188,3 +195,68 @@ def test_obsolete_variable_stops_the_analysis_but_sends_nothing(service, name):
     printed = run_case("obsolete variable", address, **{name: "true"})
     assert received == []
     assert SECRET not in printed
+
+
+# ---------- the test run itself ----------
+
+ROOT = Path(__file__).parents[2]
+# An ordinary test that calls the graph directly, and the sender of its made-up email.
+GRAPH_TEST = ("tests/integration/test_graph.py"
+              "::test_every_placeholder_is_listed_when_nothing_is_implemented")
+SENDER = b"friend@gmail.com"
+NO_VARIABLES_TEST = ("tests/integration/test_privacy.py"
+                     "::test_processes_started_by_a_test_do_not_inherit_tracing")
+RUN_PYTEST = """
+import sys
+
+outside = []  # every attempt to reach another computer. It is also stopped
+def watch(event, args):
+    if event == "socket.getaddrinfo":
+        host = args[0]
+    elif event == "socket.connect" and isinstance(args[1], tuple):
+        host = args[1][0]
+    else:
+        return
+    if host not in ("127.0.0.1", "localhost"):
+        outside.append(host)
+        raise OSError("no outside connections in this test")
+sys.addaudithook(watch)
+
+import pytest
+from langchain_core.tracers.langchain import wait_for_all_tracers
+from langsmith.utils import tracing_is_enabled
+assert tracing_is_enabled()  # it is really on, and something has read it before the tests
+code = pytest.main(sys.argv[1:])
+wait_for_all_tracers()
+assert not outside, outside
+sys.exit(code)
+"""
+
+
+def run_tests(address: str, *arguments: str, **more: str) -> str:
+    """Run a pytest of its own, on a computer with tracing switched on."""
+    done = subprocess.run([sys.executable, "-c", RUN_PYTEST, "-q", *arguments],
+                          cwd=ROOT, env=tracing_on(address) | more, timeout=60,
+                          capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, (done.stdout + done.stderr)[-2000:]
+    return done.stdout
+
+
+def test_control_an_unprotected_test_run_would_send_its_emails(service):
+    """The same test without conftest.py. It shows that the next test can catch a leak."""
+    address, received = service
+    assert "1 passed" in run_tests(address, "--noconftest", GRAPH_TEST)
+    assert SENDER in b"".join(received)
+
+
+@pytest.mark.parametrize("more", [{}, {"LANGCHAIN_TRACING": "true"}, {"LANGCHAIN_HANDLER": "x"}],
+                         ids=["current variables", "obsolete variable", "obsolete handler"])
+def test_a_test_run_sends_nothing(service, more):
+    address, received = service
+    assert "2 passed" in run_tests(address, GRAPH_TEST, NO_VARIABLES_TEST, **more)
+    assert received == []
+
+
+def test_processes_started_by_a_test_do_not_inherit_tracing():
+    """Also run above, on a computer where the variables are set."""
+    assert [name for name in os.environ if name.startswith(("LANGSMITH_", "LANGCHAIN_"))] == []
