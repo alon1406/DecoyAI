@@ -10,7 +10,7 @@ Updated: 2026-12-25
 
 | Part | Code | State | Next |
 |---|---|---|---|
-| Pipeline | `src/decoyai/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 8B.2 (repository restructuring) awaiting review | Stage 8C, final validation and PR preparation. See [pipeline/plan.md](pipeline/plan.md) |
+| Pipeline | `src/decoyai/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 8B.3 (final adjustments) awaiting review | Stage 8C, final validation and PR preparation. See [pipeline/plan.md](pipeline/plan.md) |
 | Parser | `src/decoyai/parser` | Increment 1 done: plain-text emails | Increment 2 (multipart, HTML text and links), after the Database Foundation |
 | Filter | `src/decoyai/filter` | Done. List download repaired in Stage 1.5 | First user of the central database, in the Database Foundation milestone |
 | Agents and Orchestrator | `src/decoyai/agents` | Placeholder agents, connected to the complete graph | Real agents, after the Parser |

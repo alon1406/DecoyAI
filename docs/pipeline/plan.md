@@ -20,7 +20,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
 | 8A | Final review | Done, approved 2026-12-25 |
 | 8B | Approved fixes | Done, approved 2026-12-25 |
-| 8B.2 | Repository restructuring | Awaiting review |
+| 8B.2 | Repository restructuring | Done, approved 2026-12-25 |
+| 8B.3 | Final adjustments | Awaiting review |
 | 8C | Final validation and PR preparation | Not started |
 
 ## Scope
@@ -193,11 +194,19 @@ Failure handling is built together with the component it protects, and tests are
 - **Depends on:** Stage 8B.
 - **Done when:** the validation passes and the restructuring is approved.
 
+### Stage 8B.3: Final adjustments
+- **Objective:** close the two open points that the reviews left before Stage 8C.
+- **Approach:** two separate changes. An email that no analyst could analyze is `pending` as long as one of them is a placeholder. Outside tracing is switched off for every test run. The decisions are in [decisions.md](../decisions.md).
+- **Expected behavior:** only the result of that one case changes. The graph, the routing, the State, the contracts and the protection of `run_email` stay as they are.
+- **Validation:** every combination of placeholder, failed and completed analysts; a test run with tracing switched on, with a control test that shows a leak; each new rule broken on purpose.
+- **Depends on:** Stage 8B.2.
+- **Done when:** the adjustments are approved.
+
 ### Stage 8C: Final validation and PR preparation
 - **Objective:** a branch ready for the team to merge.
 - **Approach:** in this order: an approved push of the feature branch, because the team needs it for the next step; the Windows checklist, on a real Windows computer; the Definition of Done below, item by item; a draft of the PR.
 - **Expected behavior:** no functional change.
-- **Depends on:** Stage 8B.2.
+- **Depends on:** Stage 8B.3.
 - **Done when:** every item passes and the PR draft is ready. Each push, the PR and the merge need their own approval.
 
 ## Document classification
@@ -268,6 +277,14 @@ With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
 | 835 passed, 4 skipped | the same | the same |
 
 Before the restructuring there were 821 tests. All are still there, except that the 8 tests of the old import rules became 26 for the whole project. With the private sample email, 839 pass. The old and the new command gave the same output and exit codes for nine cases, and the graph and the JSON Schema are identical.
+
+**Result after Stage 8B.3, 2026-12-25, commit `866db94`, in new clones on Linux:**
+
+| Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|
+| 894 passed, 4 skipped | the same | the same |
+
+With the private sample email, 898 pass, also on a computer with tracing switched on, where a local stand-in for the service received nothing. The graph is identical, and the command gives the same output and exit codes as before the restructuring.
 
 **Not tested: a real Windows computer.**
 
