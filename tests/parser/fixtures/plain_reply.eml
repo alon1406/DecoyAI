@@ -1,0 +1,164 @@
+Return-Path: <dev-return-10421-archive=archive.example.net@lists.example.org>
+X-Original-To: list-archive@archive.example.net
+Delivered-To: list-archive@archive.example.net
+Received: from relay-out.lists.example.org (relay-out.lists.example.org [192.0.2.37])
+	by in.archive.example.net (Postfix) with ESMTPS id TEST00000A
+	for <list-archive@archive.example.net>; Tue, 10 Mar 2026 14:05:39 +0000 (UTC)
+Received: from mail.lists.example.org (mail.lists.example.org [192.0.2.21])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits))
+	(No client certificate requested)
+	by relay-out.lists.example.org (Example Mail Server at relay-out.lists.example.org) with ESMTPS id TEST00000B
+	for <list-archive@archive.example.net>; Tue, 10 Mar 2026 14:05:38 +0000 (UTC)
+Received: (qmail 1234567 invoked by uid 501); 10 Mar 2026 14:05:37 -0000
+Mailing-List: contact dev-help@lists.example.org; run by listmgr
+Precedence: bulk
+list-help: <mailto:dev-help@lists.example.org>
+list-unsubscribe: <mailto:dev-unsubscribe@lists.example.org>
+List-Post: <mailto:dev@lists.example.org>
+List-Id: <dev.lists.example.org>
+Delivered-To: mailing list dev@lists.example.org
+Reply-To: <dev@lists.example.org>
+Received: (qmail 1234568 invoked by uid 502); 10 Mar 2026 14:05:37 -0000
+Received: from scanner.lists.example.org (HELO scanner.lists.example.org) (192.0.2.44)
+ by lists.example.org (qpsmtpd/0.94) with ESMTP; Tue, 10 Mar 2026 14:05:37 +0000
+Authentication-Results: lists.example.org; auth=none
+Received: from localhost (localhost [127.0.0.1])
+	by scanner.lists.example.org (Example Mail Server at scanner.lists.example.org) with ESMTP id TEST00000C
+	for <dev@lists.example.org>; Tue, 10 Mar 2026 14:05:37 +0000 (UTC)
+X-Virus-Scanned: example-scanner at scanner.lists.example.org
+X-Spam-Flag: NO
+X-Spam-Score: -0.001
+X-Spam-Level:
+X-Spam-Status: No, score=-0.001 tagged_above=-999 required=5.0
+	tests=[DKIM_SIGNED=0.1, DKIM_VALID=-0.1, DKIM_VALID_AU=-0.1,
+	FREEMAIL_FROM=0.001, RCVD_IN_DNSWL_BLOCKED=0.001, SPF_PASS=-0.001]
+	autolearn=disabled
+Authentication-Results: scanner.lists.example.org (example-scanner);
+	dkim=pass (2048-bit key) header.d=mail.example.com
+Received: from mx1.lists.example.org ([198.51.100.116])
+	by localhost (scanner.lists.example.org [192.0.2.44]) (example-scanner, port 10024)
+	with ESMTP id TEST-test0001 for <dev@lists.example.org>;
+	Tue, 10 Mar 2026 14:05:36 +0000 (UTC)
+Received-SPF: Pass (mailfrom) identity=mailfrom; client-ip=203.0.113.41; helo=out-f41.mail.example.com; envelope-from=mcdubois@mail.example.com; receiver=<UNKNOWN> 
+Received: from out-f41.mail.example.com (out-f41.mail.example.com [203.0.113.41])
+	by mx1.lists.example.org (Example Mail Server at mx1.lists.example.org) with ESMTPS id TEST00000D
+	for <dev@lists.example.org>; Tue, 10 Mar 2026 14:05:35 +0000 (UTC)
+Received: by out-f41.mail.example.com with SMTP id test-test000001so1234567a91.1
+        for <dev@lists.example.org>; Tue, 10 Mar 2026 07:05:28 -0700 (PDT)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=mail.example.com; s=20260101; t=1773151528; x=1773756328; l=2063;
+        h=content-transfer-encoding:in-reply-to:from:references:to
+         :content-language:subject:user-agent:mime-version:date:message-id
+         :from:to:cc:subject:date:message-id:reply-to;
+        bh=RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFN=;
+        b=RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVF
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFL==
+X-Mail-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=mail.example.com; s=20260101; t=1773151528; x=1773756328;
+        h=content-transfer-encoding:in-reply-to:from:references:to
+         :content-language:subject:user-agent:mime-version:date:message-id
+         :from:to:cc:subject:date:message-id:reply-to;
+        bh=RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFN=;
+        b=RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVF
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMu
+         RkFL==
+X-Gm-Message-State: RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBG
+	RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTV
+X-Google-Smtp-Source: TEST+RkFLRSBTSUdOQVRVUkUgRk9SIFRFU1RTLiBGQUtFIFNJR05BVFVSRSBGT1IgVEVTVFMuIEZBS0UgU0lHTkFUVV
+X-Received: by 2001:db8:90a:db8f:b0:298:abcd:1234 with SMTP id test-test000002mr1234567pjv.1.1773151527886;
+        Tue, 10 Mar 2026 07:05:27 -0700 (PDT)
+Received: from [192.168.1.20] (host-7.isp.example.net. [203.0.113.7])
+        by smtp.mail.example.com with ESMTPSA id test-test000003sm1234567pjp.20.2026.03.10.07.05.26
+        (version=TLS1_3 cipher=TLS_AES_128_GCM_SHA256 bits=128/128);
+        Tue, 10 Mar 2026 07:05:27 -0700 (PDT)
+Message-ID: <00000000-0000-4000-8000-000000000005@mail.example.com>
+Date: Tue, 10 Mar 2026 15:05:26 +0100
+MIME-Version: 1.0
+User-Agent: Mozilla Thunderbird
+Subject: Re: counter cleared in cache_loader_attach
+Content-Language: en-US
+To: dev@lists.example.org, Juergen Muster <jmuster@example.org>
+References: <00000000-0000-4000-8000-000000000001@mail.example.com>
+ <00000000-0000-4000-8000-000000000002@example.org>
+ <00000000-0000-4000-8000-000000000003@mail.example.com>
+ <00000000-0000-4000-8000-000000000004@example.org>
+From: marie-claire dubois <mcdubois@mail.example.com>
+In-Reply-To: <00000000-0000-4000-8000-000000000004@example.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
+
+On 3/9/26 19:12, Juergen Muster wrote:
+> 
+> 
+> On 3/9/26 2:10 PM, marie-claire dubois wrote:
+>> On 3/9/26 07:33, Juergen Muster wrote:
+>>>
+>>>
+>>> On 3/8/26 4:48 PM, marie-claire dubois wrote:
+>>>> Hi,
+>>>>
+>>>> The loader keeps a counter for each worker, and the counter is 
+>>>> cleared when the cache is attached again:
+>>>>
+>>>> +++
+>>>>   if (worker->attached) {
+>>>>       worker->retries = 0;
+>>>>       worker->state = READY;
+>>>>   }
+>>>> +++
+>>>>
+>>>> With two loaders on one cache, the second one clears the numbers of 
+>>>> the first one.
+>>>>
+>>>> Would it be better to clear them only once, when the cache is 
+>>>> created?
+>>>>
+>>>> This is what the status page showed after the second loader was started, copied as one long line: loader-1 retries=0 loader-2 retries=0
+>>>>
+>>>> Before that, the first loader had 14 retries, so the page is wrong 
+>>>> until the next restart of the server.
+>>>>
+>>>
+>>> I think so, but the reset is also there for a restart. If we remove 
+>>> it, old numbers stay in the shared memory and nobody clears them and they are easy to misread when somebody compares two runs of the sa.
+>>>
+>>> Can you check what happens when the cache is stored on the disk?
+>>>       I have no test for that case.
+>>>
+>>
+>> The numbers are kept, so the next start shows the old values.
+>> I checked it on a small machine with one worker and with four workers.
+> 
+> Then the reset belongs in the code that opens the stored cache, and 
+> not in the method that attaches a loader. The method should only 
+> check that the size and the version are still the same.
+> 
+> It would also be good to have a test with two loaders, because the 
+> current one uses only one.
+> 
+
+Thanks for looking at this. I also found that the version check runs too 
+late, after the numbers were already used once.
+
+I agree. I will prepare a patch with a test for two loaders 
+and send it here later this week.
+
+By the way, should the old counter stay readable for the status page?
+
+> Regards
+> 
+> Jürgen
+
+-- 
+All the best
+
+Marie-Claire
+

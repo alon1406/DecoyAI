@@ -1,221 +1,311 @@
-# Pipeline (LangGraph) — Implementation Plan
+# Pipeline Foundation Plan
 
-Final project: multi-agent phishing detection (Afeka). Owners: Alon and Daniel.
-Status legend: `[ ]` not started · `[x]` done.
+**Status:** approved 2026-12-23 · **Branch:** `feature/pipeline-foundation`, from `origin/main` at `840279f`
 
-**How to use this file (see RULE 1 in the root `CLAUDE.md`):**
-- The current step is the **first unchecked step**. Work only on it.
-- A step is done only when its **Check** passes. Tick it, then stop and wait for Alon.
-- Every step has a page number in the Hebrew PDF `docs/pipeline/langgraph-work-plan-he.pdf`, where each function and variable is explained.
-- **Current scope (21.12): Phase A (finish Step 8), then Phase B.** Phase B was unlocked by Alon on 21.12 and rewritten to the approved flow: Round 1 = Linguistic ∥ Attacker, then Verification; Round 2 = Verification only, at most once.
-- Phase C is **locked**. Do not write real LLM agents, prompts or API keys until Alon writes `UNLOCKED` next to its title.
+This is the only active plan. What to build is defined in [architecture.md](architecture.md); how we work, including every Git rule, is in [CLAUDE.md](../../CLAUDE.md). Each stage ends with a review, and the next one starts only after explicit approval.
 
-## Goal of Phase A
+## Stages at a glance
 
-Connect the Parser and the Filter in one LangGraph graph (matches the project diagram):
+| Stage | Subject | State |
+|---|---|---|
+| 0 | Branch, baseline and aligned instructions | Done, approved 2026-12-23 |
+| 1 | Structure and packaging | Done, approved 2026-12-23 |
+| 1.5 | Filter data source repair | Done, approved 2026-12-23 |
+| 2 | Contracts, State and agent inputs | Done, approved 2026-12-23 |
+| 3 | Placeholder agents and safe calls | Done, approved 2026-12-23 |
+| 4 | Complete graph | Done, approved 2026-12-23 |
+| 5 | Async execution and command line | Done, approved 2026-12-23 |
+| 6 | End-to-end validation | Done, approved 2026-12-23 |
+| 7 | Documentation and cleanup | Done, approved 2026-12-23 |
+| 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
+| 8A | Final review | Done, approved 2026-12-25 |
+| 8B | Approved fixes | Done, approved 2026-12-25 |
+| 8B.2 | Repository restructuring | Done, approved 2026-12-25 |
+| 8B.3 | Final adjustments | Awaiting review |
+| 8C | Final validation and PR preparation | Not started |
 
-```
-START -> parser --failed-----------> processing_failure -> END
-                +-complete/partial-> filter --phishing------> filter_stop    -> END
-                                            +-not_detected--> agents_pending -> END
-```
+## Scope
 
-- "Parser Status" and "Filter Decision" in the diagram are **routing functions** (`after_parser`, `after_filter`) on conditional edges, not nodes.
-- `processing_failure`: the Parser returned `failed` -> verdict `suspicious` (decision 12.12). The Filter and the agents do not run.
-- `agents_pending` is a placeholder: there are no agents yet. It only returns "pending".
+Before this milestone, the pipeline connected only the Parser and the Filter, in a flat folder with no proper installation. Before real agents are built, the project needs a stable base: an installable package, the complete graph skeleton with placeholder agents, clear contracts, consistent failure handling, and one current set of documents.
 
-Files of Phase A (all in `nodes/pipeline/`): `state.py`, `adapter.py`, `graph.py`, `main.py`, `pytest.ini`, `tests/test_adapter.py`, `tests/test_graph.py`.
+At the end of this milestone, an email can take any path through the graph and get a consistent result, and a placeholder agent can be replaced by a real one without changing the graph.
 
----
+**Out of scope:** LLMs, prompts, RAG, detection logic, evidence models, timeout enforcement, retries. What is left for later is in [limitations.md](../limitations.md).
 
-## Phase A — Parser -> Filter
+## Baseline (2026-12-23, commit `840279f`)
 
-### Step 0 — Branch and environment (PDF p. 4)
-- [x] Fetch both branches and merge `origin/parser` into a new branch `feature/orchestrator` (based on `origin/feature/filter-node`) — done 12.12
-- [x] Virtual environment with Python 3.12+ at the repo root, made with the Windows Python (not MSYS2): `py -3.14 -m venv .venv`, then `.\.venv\Scripts\Activate.ps1`; git ignores `.venv` through the `.gitignore` that Python 3.13+ puts inside it — done 12.12 (Python 3.14.2)
-- [x] `pip install -e "nodes/parserNode[dev]"`
-- [x] `pip install -r nodes/filterNode/requirements.txt`
-- [x] `pip install langgraph==1.3.1`
-- **Check:** in `nodes/filterNode`: `python -m pytest -q` -> `179 passed`; in `nodes/parserNode`: `129 passed, 13 skipped`
+| Component | Result |
+|---|---|
+| Parser | 142 passed (129 passed and 13 skipped without the private sample emails) |
+| Filter | 179 passed |
+| Pipeline | 10 passed |
 
-### Step 0.5 — Warm-up: a tiny graph (PDF p. 5-6) — SKIPPED (Alon's decision, 12.12)
-- [x] Run `hello_graph.py` from the PDF in a temp folder **outside the repo** — skipped
-- [x] Understand the five ideas: State, Node, Edge, Conditional Edge, compile/invoke — skipped
-- **Check:** prints `'label': 'short text'` for `"hi"` and `'label': 'long text'` for the long text
+Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 
-### Step 1 — Folders and empty files (PDF p. 7)
-- [x] `git switch feature/orchestrator`
-- [x] Create `nodes/pipeline/tests/` (`mkdir nodes\pipeline\tests`)
-- [x] Create empty files in `nodes/pipeline`: `state.py`, `adapter.py`, `graph.py`, `main.py`, `pytest.ini` (`New-Item -ItemType File ...`)
-- [x] Create empty files in `nodes/pipeline/tests`: `test_adapter.py`, `test_graph.py`
-- [x] No `__init__.py` in `tests/` — done 12.12
-- **Check:** `dir` in `nodes/pipeline` shows the five files and `tests/`
+- The Filter was not installable (Stage 1 added a `pyproject.toml`). It finds `data/schema.sql` and its database relative to its own code, so it works only as an editable install.
+- The Filter's list download returned 404 at this commit. Stage 1.5 repairs it.
 
-### Step 2 — The State: `state.py` (PDF p. 8)
-- [x] `class State(TypedDict, total=False)` with four fields: `raw: bytes`, `parsed: ParseResult`, `filter_result: FilterResult`, `final: dict`
-- [x] Imports: `ParseResult` from `decoyai.email_parser`, `FilterResult` from `phishfilter.schemas`
-- [x] No agent fields yet (they are added in Phase B) — done 12.12
-- **Check:** in `nodes/pipeline` with `$env:PYTHONPATH = "..\filterNode"`: `python -c "import state"` runs with no error
+## Structure
 
-### Step 3 — The adapter: `adapter.py` (PDF p. 9)
-- [x] `sender_domain_of(result: ParseResult) -> str`: `result.email` is `None` -> `""`; no `From` / no addresses -> `""`; else the part after the **last** `@` of `addresses[0].address` (`rpartition`); no `@` -> `""`
-- [x] `to_filter_input(result) -> ParsedEmail(sender_domain=...)`
-- [x] No normalizing in the adapter (the Filter runs `normalize_domain`) — code written 12.12
-- **Check:** done together with Step 7 (`tests/test_adapter.py`) — passed 12.12 (3 adapter tests)
+The layout, the responsibility of each part and the import rules are in [src/decoyai/README.md](../../src/decoyai/README.md); the commands are in the [project README](../../README.md); the reasons are in [decisions.md](../decisions.md).
 
-### Step 4 — The nodes: `graph.py` part 1 (PDF p. 10-11)
-- [x] `build_graph(the_filter: Filter)`; all nodes are defined **inside** it (closure over `the_filter`)
-- [x] `parser_node`: returns `{"parsed": parse(state["raw"])}`
-- [x] `processing_failure`: returns `{"final": {...}}` with `verdict="suspicious"`, `decided_by="parser"`, `explanation` = "the email could not be analyzed" + the messages from `parsed.issues`
-- [x] `filter_node`: returns `{"filter_result": the_filter.check(to_filter_input(state["parsed"]))}`
-- [x] `filter_stop`: returns `{"final": {...}}` with `verdict="phishing"`, `decided_by="filter"`, `explanation=findings`, `sources`
-- [x] `agents_pending`: returns `{"final": {...}}` with `verdict="pending"`, `decided_by="none yet"`
-- [x] `after_parser`: returns `"processing_failure"` if `parsed.status == "failed"`, else `"filter"` (`complete` and `partial` both continue)
-- [x] `after_filter`: returns the string `"filter_stop"` if `decision == "phishing"`, else `"agents_pending"`
-- [x] Every node **returns** a dict with only its own fields (never changes `state` in place) — done 12.12
-- **Check:** `python -c "import graph"` runs with no error
+**Where the files were before Stage 8B.2.** The stage details below use the names of their time.
 
-### Step 5 — Wiring the graph: `graph.py` part 2 (PDF p. 12)
-- [x] `g = StateGraph(State)` and `add_node` for the five nodes (`parser`, `processing_failure`, `filter`, `filter_stop`, `agents_pending`)
-- [x] `add_edge(START, "parser")`
-- [x] `add_conditional_edges("parser", after_parser, ["filter", "processing_failure"])` (no fixed `parser -> filter` edge)
-- [x] `add_conditional_edges("filter", after_filter, ["filter_stop", "agents_pending"])`
-- [x] `add_edge("processing_failure", END)`, `add_edge("filter_stop", END)`, `add_edge("agents_pending", END)`
-- [x] `return g.compile()` — done 12.12
-- **Check:** draw the graph (PDF p. 17, step 8.1): the Mermaid output shows two dotted edges out of `parser` (`filter`, `processing_failure`), two dotted edges out of `filter`, and three edges into `__end__`
+| Before | Now |
+|---|---|
+| `nodes/parserNode/src/decoyai/email_parser/` | `src/decoyai/parser/` |
+| `nodes/filterNode/phishfilter/`, `offline/update.py`, `data/schema.sql` | `src/decoyai/filter/` |
+| `nodes/pipeline/src/decoyai_pipeline/main.py` | `src/decoyai/main.py` |
+| `decoyai_pipeline/contracts/inputs.py`, `results.py` | `src/decoyai/contracts/` |
+| `decoyai_pipeline/agents/` | `src/decoyai/agents/` |
+| `decoyai_pipeline/contracts/state.py` | `src/decoyai/pipeline/state.py` |
+| `decoyai_pipeline/graph/builder.py`, `graph/routing.py` | `src/decoyai/pipeline/graph.py`, `routing.py` |
+| `decoyai_pipeline/execution/`, `nodes/`, `adapters/` | `src/decoyai/pipeline/` (`runner.py`, `safe_call.py`), `pipeline/nodes/`, `pipeline/adapters/` |
+| `parserNode/tools/`, `filterNode/offline/try_filter.py`, `check_live_source.py` | `scripts/` |
+| `parserNode/schema/` | `docs/parser/` |
+| `parserNode/tests/`, `filterNode/tests/`, `pipeline/tests/unit/`, `pipeline/tests/integration/` | `tests/`, by part, and `tests/integration/` |
+| Three `pyproject.toml`, `pytest.ini`, `requirements-dev.txt` | `pyproject.toml` |
 
-### Step 6 — Run from the terminal: `main.py` (PDF p. 13-14)
-- [x] `start_filter()` called **once**, before `build_graph`
-- [x] Read the file with `Path(...).read_bytes()` (bytes, not text)
-- [x] `app.invoke({"raw": ...})`; print parser status, filter decision and `final` as JSON
-- [x] Usage message and exit code 2 when no file is given — done 12.12
-- **Check:** `$env:PYTHONPATH = "..\filterNode"; python main.py some.eml` prints `parser status`, `filter decision` and a `final` JSON (first run downloads the list, needs internet)
+## Stage details
 
-### Step 7 — Tests (PDF p. 15-16)
-- [x] `pytest.ini`: `pythonpath = . ../filterNode`, `testpaths = tests`, `addopts = -p no:cacheprovider`
-- [x] `tests/test_adapter.py`: helper `mail(from_header)`; 3 tests — plain address, address with display name, no `From`
-- [x] `tests/test_graph.py`: in-memory `Filter([("evil-login.com", "test")], ...)`, no DB, no network; 4 tests — listed sub-domain stops at the filter, `gmail.com` continues, parser failure (input 1 byte over the 25 MiB limit) gives `suspicious` and the Filter never runs, no `From` continues with an "empty" limitation — done 12.12
-- [x] Readable output (Alon's request, 12.12): every test records `input`, `expected` and `got` (actual) before its asserts, and `tests/conftest.py` prints them at the end of every run as one table (one line per case, with PASS/FAIL), like `offline/try_filter.py` in the Filter. Plain `python -m pytest` shows it; no extra flags
-- [x] Sample emails (Alon's request, 12.12, instead of the dataset): 3 synthetic `.eml` files in `tests/data/`, plain text only, **no links**: `blacklisted_phishing.eml` (made-up sender domain `secure-account-verify.example`, put on the in-memory test list; no real phishing domain is committed, like the Filter's own tests) -> `phishing`; `legit_google.eml` (`accounts.google.com`) -> `pending`; `no_from.eml` -> `pending`. One parametrized test in `test_graph.py` runs all three; the listed domain is also added to the in-memory test Filter
-- **Check:** in `nodes/pipeline`: `python -m pytest -q` -> `10 passed` (was 7 before the sample emails)
+Failure handling is built together with the component it protects, and tests are written in every stage.
 
-### Step 8 — Real run, graph picture, commit (PDF p. 17)
-- [ ] Draw the graph with `draw_mermaid()` and look at it in mermaid.live
-- [x] Run `main.py` on 3 real emails: a domain that is really on the list (find one with `python -m offline.try_filter` in `nodes/filterNode`) -> `filter_stop`; a gmail sender -> `agents_pending`; an email with no `From` -> `agents_pending`; a file over 25 MB -> `processing_failure` (`suspicious`) — done 12.12 (sample files outside the repo, with a domain from the real list; not committed)
-- [x] Commit only `nodes/pipeline` (plus doc changes): `feat(pipeline): parser -> filter graph with tests` — done (commit 232eb8d)
-- [x] Push `feature/orchestrator` (only when Alon decides) — done (branch is in sync with origin)
-- [x] Update the decisions log in the root `CLAUDE.md` if anything changed — done 12.12 (venv with Windows Python, Step 0.5 skipped, readable test output)
-- [x] `nodes/pipeline/.gitignore` with `__pycache__/` and `*.pyc` (added 12.12, so the commit has no cache files)
-- **Check:** all four inputs take the expected path; `10 passed`; the commit contains no `.venv`, `.db` or `.eml` with real personal data
+### Stage 0: Branch, baseline and aligned instructions
+- **Objective:** start from the latest code, with no active instruction that contradicts the approved architecture.
+- **Files:** `CLAUDE.md`, `docs/README.md`, `README.md`, `docs/decisions.md`, `docs/pipeline/architecture.md`, `docs/pipeline/plan.md`, `docs/archive/`.
+- **Approach:** check Git state, `git fetch`, review anything newer than `840279f`, create the branch from `origin/main` while keeping all local work, run the three test suites. Then write the English architecture and plan, archive the superseded pipeline documents, move the decisions log out of `CLAUDE.md`, and rewrite `CLAUDE.md` with the new rules.
+- **Expected behavior:** no code change.
+- **Validation:** all three suites pass on the new base; a search of the active documents finds no locked Phase B, `AgentSummary`, agent timeouts or second active plan. The archive index maps every section of the two Hebrew source documents to its new place.
+- **Depends on:** approval of this plan.
+- **Done when:** the baseline is recorded and the active instructions match this plan.
 
-**Phase A is done when:** Steps 0-8 are ticked. Then stop and wait for Alon before starting Phase B.
+### Stage 1: Structure and packaging
+- **Objective:** an installable, modular package with unchanged behavior.
+- **Files:** `pyproject.toml` for Pipeline and Filter, `requirements-dev.txt`, `README.md` (new commands), all existing pipeline files and tests.
+- **Approach:** move files with `git mv`, update imports, add the `decoyai-pipeline` command.
+- **Expected behavior:** identical to today.
+- **Validation:** install into a clean environment, then run all suites without `PYTHONPATH` and the three sample emails.
+- **Depends on:** Stage 0.
+- **Done when:** all baseline tests pass and the samples give the same verdicts as before.
 
----
+### Stage 1.5: Filter data source repair
+- **Objective:** a Filter that updates from the current upstream source, and never presents a missing list as a clean check.
+- **Files:** in the Filter, `offline/update.py`, `offline/check_live_source.py` (new) and `phishfilter/filter.py`; in the pipeline, the State, `filter` node, routing, `pending` result and command; tests of both; the related documents.
+- **Approach (approved 2026-12-23):** download the manifest and every part from the same official GitHub repository, and verify the joined parts against the published checksum of the whole list. `filter_error` enters the State now instead of in Stage 2. The repair must:
+  - support the multi-part list format;
+  - keep the ACTIVE-domain policy and the existing download security and integrity checks;
+  - never let an incomplete or invalid update replace a valid local database, and keep the last valid list when an update fails;
+  - distinguish an operational Filter from a Filter with no usable list.
+- **Expected behavior:** detection rules do not change. An unavailable Filter is recorded as a processing limitation, not as a successful clean check.
+- **Validation:** regression tests without network access, and a separate manual check against the live source (`python -m offline.check_live_source`).
+- **Depends on:** Stage 1, and approval of the proposal.
+- **Done when:** the regression tests and the live validation pass, and the "no usable list" case is visible to the pipeline.
 
-## Phase B — Full skeleton: Round 1 (two agents in parallel, then Verification) + Round 2 + Orchestrator — UNLOCKED (21.12)
+### Stage 2: Contracts, State and agent inputs
+- **Objective:** define exactly what data moves between components.
+- **Files:** `contracts/`, `adapters/agent_inputs.py`, unit tests.
+- **Approach:** add the models of [architecture.md](architecture.md), section 4, and one builder function per agent input.
+- **Expected behavior:** the graph does not change yet.
+- **Validation:** unknown fields and statuses are rejected; `error` rejects free text; marker text planted in the email body never reaches the Orchestrator input; every invalid `SupervisorDecision` combination is rejected; empty, missing and unsupported data give different inputs; `UserOutput` has exactly two fields.
+- **Depends on:** Stage 1.5.
+- **Done when:** these tests pass and every State field has one documented writer.
 
-> **Unlocked on 21.12 (Alon).** Rewritten to match the architecture approved in the review of 16.12.
-> The earlier draft (all three agents in parallel, no Round 2) is replaced. The Hebrew PDF pages for Phase B (p. 18-29) describe that old draft: where they differ, **this file wins**.
-> **Step-by-step explanation (Hebrew):** `docs/pipeline/phase-b-guide-he.md` — what to write in every file, the LangGraph lines for fork / join / Round 2 loop, the tests, and common errors.
+### Stage 3: Placeholder agents and safe calls
+- **Objective:** replaceable agents whose failures cannot break the graph.
+- **Files:** `agents/`, `execution/safe_call.py`, unit tests.
+- **Approach:** define `Agents`, the placeholders and one shared wrapper for every agent call.
+- **Expected behavior:** an exception, wrong output type or inconsistent decision becomes `failed`; `TimeoutError` becomes `timeout`.
+- **Validation:** each case is tested; the exception message never appears in the result; the import rule for `agents/` holds.
+- **Depends on:** Stage 2.
+- **Done when:** all placeholders return valid results and all failure cases pass.
 
-Goal: the graph looks **exactly like the project diagram**. Everything up to and including the Filter is real (Phase A).
-The agents cannot really work yet, so each one is a **generic placeholder**: it does no analysis and returns `status="not_implemented"`.
-The Orchestrator uses a simple rule; with only placeholders the final verdict is `pending` and Round 2 never starts.
-No LLM, no prompts, no API keys. Phase C later swaps the placeholders one by one for real agents, without touching `graph.py`.
+### Stage 4: Complete graph
+- **Objective:** the full approved flow, with one finish node.
+- **Files:** `nodes/`, `graph/`, `phishfilter/template.py` and its test docstring, `main.py` (async run, prints `UserOutput`), graph tests.
+- **Approach:** add the eight nodes, the routing functions and `finalize`; remove the three old finish nodes. Remove the temporary `FinalResult | dict` type of `final` in the State, so that only `FinalResult` is allowed.
+- **Expected behavior:** as in [architecture.md](architecture.md), sections 5 to 7; placeholders give `pending`.
+- **Validation:**
+  - L1 runs once, after the slower analyst, and sees both results.
+  - Both analysts are active at the same time, checked with synchronization events rather than timing.
+  - L2 runs once even if requested again, and both decisions are kept in order.
+  - Early paths run no agents, and a double analyst failure does not call the verifier.
+  - A Filter failure continues to analysis and appears in `failures`.
+  - Every row of the `finalize` table is tested, including the explanation limits.
+  - `final` is a `FinalResult` on every path, and no node writes a dict.
+  - A partial failure does not overrule a decision the Orchestrator still made.
+- **Depends on:** Stage 3.
+- **Done when:** every path passes, and Filter tests still pass with the English template.
 
-```
-START -> parser --failed-----------> processing_failure -> END
-                +-complete/partial-> filter --phishing------> filter_stop -> END
-                                            +-not_detected--> linguistic +
-                                                              attacker   +  (in parallel)
-                                                                         |  wait for BOTH
-                                                                         v
-                                                                   verification            <- Round 1 ends here
-                                                                         v
-                                                                   orchestrator --missing key evidence AND round == 1--> verification (Round 2) -> orchestrator
-                                                                         |
-                                                                         +--otherwise--> END (final)
-```
+### Stage 5: Async execution and command line
+- **Objective:** run several emails safely.
+- **Files:** `execution/runner.py`, `main.py`, tests.
+- **Approach:** `run_email` creates `email_id` once, measures time and catches graph failures; `run_batch` limits concurrency with `MAX_CONCURRENT_EMAILS`. The command prints only `UserOutput` under each file name.
+- **Expected behavior:** one result per email; an unreadable file is reported and does not stop the others.
+- **Validation:** one failing email of three leaves the others correct; results match their emails; the limit holds for the default and for another value; a `finalize` failure gives `pipeline_error` with the same `email_id` that entered the State; no internal field appears in the output.
+- **Depends on:** Stage 4.
+- **Done when:** these tests pass and the command works on one and on three files.
 
-The flow in words:
-- **Round 1** = `linguistic` and `attacker` run **in parallel**. Only after **both** finish, `verification` runs (so it can focus on what they flagged).
-- **Round 2** = **`verification` only**, once more, to check one missing piece of key evidence. It runs **at most once per email** (a round counter in the State).
-- The `orchestrator` runs after Round 1. It either asks for Round 2 (only when `round == 1`) or writes `final`. After Round 2 it **always** writes `final` (if evidence is still missing, the explanation says what was not verified).
-- The `orchestrator` reads **only** the agent summaries, never `raw` or `parsed`.
+### Stage 6: End-to-end validation
+- **Objective:** prove that the whole system matches the design.
+- **Files:** integration tests, the generated diagram in `docs/pipeline/architecture.md`, the exit code in `main.py`, the validation steps in the root `README.md`, and a root `.gitignore` for virtual environments.
+- **Approach:** clean install, real run with `start_filter()`, Mermaid diagram generated from the graph.
+- **Expected behavior:** as in [architecture.md](architecture.md) and in End-to-end verification below.
+- **Validation:** a test compares nodes and edges with the approved list; replacing a placeholder needs no change in `graph/`.
+- **Depends on:** Stage 5.
+- **Done when:** End-to-end verification passes on Linux. The Windows and Python 3.14 steps are in the root `README.md`, for the team to perform before the merge.
 
-### Step B0 — Decisions before code (with Daniel)
-- [ ] `AgentSummary` fields (proposal): `agent`, `status` ok/failed/not_implemented, `verdict` legitimate/suspicious/phishing or `None`, `reasons` up to 5 x 200 chars, `missing_evidence` up to 3 x 200 chars (what the agent could not check; used by the Verification agent to trigger Round 2), `error`; `extra="forbid"`. Can still be extended in Phase C
-- [ ] New State fields (proposal): `linguistic`, `attacker`, `verification` (Round 1), `verification_r2` (Round 2): `AgentSummary`; `round: int` (1 or 2); `verification_request: str` (what Round 2 must check, max 200 chars, written by the Orchestrator). One field per agent, so the two parallel agents never write the same key (`InvalidUpdateError`)
-- [ ] Round 2 rule for the skeleton (proposal): the Orchestrator asks for Round 2 when `round == 1` and the Round 1 `verification` summary has a non-empty `missing_evidence`. Placeholders return it empty, so Round 2 never runs with placeholders (tests check it with a fake agent)
-- [ ] Confirm async agents (`async def` nodes, `ainvoke` / `abatch`)
-- [ ] Time budget per node (proposal, to fit "≤ 30 s in 90%, never > 60 s" including Round 2): `ANALYSIS_TIMEOUT = 10` (linguistic and attacker, in parallel), `VERIFICATION_TIMEOUT = 10` (each round), `ORCHESTRATOR_TIMEOUT = 5`. Worst case ≈ 10 + 10 + 5 + 10 + 5 = 40 s
-- [ ] Write the decisions in the decisions log of the root `CLAUDE.md`
-- **Check:** the decisions are in `CLAUDE.md`; nothing is coded yet
+### Stage 7: Documentation and cleanup
+- **Objective:** documents that describe the system as it is, with one authority per topic.
+- **Files:** the remaining documents in Document classification, `docs/limitations.md` (new), a README in each component folder, and `nodes/filterNode/requirements.txt`, which repeats the dependencies in `pyproject.toml` (removed in Stage 7.5).
+- **Approach:** update or archive each remaining document, and check `CLAUDE.md` and `architecture.md` against the finished code. The Windows validation checklist was written in Stage 6.
+- **Expected behavior:** no functional change.
+- **Validation:** documented commands are run exactly as written; links work; no topic has two authorities; no Hebrew remains in active documents, code or output, except the Parser's encoding test.
+- **Depends on:** Stage 6.
+- **Done when:** a developer can install, run and explain the system from the documents alone.
 
-### Step B1 — New files and the `AgentSummary` model: `agents.py` part 1
-- [ ] Create empty files in `nodes/pipeline`: `agents.py`, `orchestrator.py`, `tests/test_orchestrator.py` (`New-Item -ItemType File ...`)
-- [ ] Names in one place: `ANALYSIS_AGENTS = ["linguistic", "attacker"]` (Round 1, parallel) and `VERIFICATION = "verification"`; `AGENTS = [*ANALYSIS_AGENTS, VERIFICATION]`
-- [ ] The timeout constants agreed in B0
-- [ ] `Reason` = string with `max_length=200`
-- [ ] `class AgentSummary(BaseModel)` with the fields agreed in B0 and `model_config = ConfigDict(extra="forbid")`
-- **Check:** `python -c "from agents import AgentSummary; print(AgentSummary(agent='linguistic', status='failed', error='TimeoutError'))"` works; adding an unknown field raises a `ValidationError`; 6 reasons raise a `ValidationError`
+### Stage 7.5: Repository cleanup and data hygiene
+- **Objective:** no real email in the current files, and no redundant files, before the final review.
+- **Files:** Parser documents, fixtures, expected results and tests; three redundant files.
+- **Approach:** replace two real emails that the Parser documents and one expected result quoted with synthetic emails of the same structure; keep a private check that quotes nothing; scan every tracked file and the Git history for personal data and secrets.
+- **Expected behavior:** no change in production code.
+- **Validation:** the same Parser lines and branches are covered as before; deliberate breaks of the Parser are caught as before; all suites pass in a clean environment.
+- **Depends on:** Stage 7.
+- **Done when:** the current files hold no real email. **Not in scope:** the Git history, which still holds both emails.
 
-### Step B2 — Safe wrapper and generic agents: `agents.py` part 2
-- [ ] `make_agent_node(name, analyze, timeout)` returns an `async def node(state)` that runs `analyze(state)` under `asyncio.wait_for(..., timeout)` and returns `{name: summary}` — each agent writes only its own field
-- [ ] Any exception (timeout, 429, bad JSON) becomes `AgentSummary(status="failed", error=<exception class name>)` — never the exception message (it may contain email text)
-- [ ] `make_verification_node(analyze, timeout)`: the same safety, but the output field depends on the round: `round` missing or 1 -> `{"verification": summary}`; `round == 2` -> `{"verification_r2": summary}`. In Round 2 `analyze` gets the State, so it can read `verification_request`
-- [ ] `placeholder(name)`: a generic `async def analyze(state)` that does no analysis and returns `AgentSummary(agent=name, status="not_implemented", reasons=["<name> agent is not built yet"])`
-- [ ] `PLACEHOLDER_AGENTS = {name: placeholder(name) for name in AGENTS}` — one generic function for all three
-- **Check:** `python -c "import agents"` runs with no error
+### Stage 8A: Final review
+- **Objective:** an independent, read-only review of the whole branch.
+- **Result:** 15 findings, no defect in the design of the graph. No file changed.
+- **Depends on:** Stage 7.5.
 
-### Step B3 — The Orchestrator: `orchestrator.py`
-- [ ] `orchestrator_input(state)` — the **only** function that reads the State for the Orchestrator; returns only the `AgentSummary` objects (`linguistic`, `attacker`, `verification`, `verification_r2`), skipping a missing one. Never `raw`, never `parsed`
-- [ ] `needs_round2(state, summaries) -> str | None`: the rule from B0. Returns the text of the request (e.g. the first `missing_evidence` item) or `None`. Always `None` when `round == 2`
-- [ ] `decide(summaries)` — simple rule, three cases in this order: (1) some agents `ok` -> the most severe verdict among them (`SEVERITY` dict; ready for Phase C); (2) none `ok`, some `failed` -> `suspicious`; (3) all `not_implemented` -> `pending`. Returns `final` with `verdict`, `decided_by="orchestrator"`, `explanation`, `failed_agents`, `rounds` (1 or 2) and `not_verified` (the `missing_evidence` still open after the last round)
-- [ ] `async def orchestrator_node(state)`: if `needs_round2(...)` gives a request -> return `{"round": 2, "verification_request": request}` (no `final`); else return `{"final": decide(...)}`
-- [ ] `tests/test_orchestrator.py`: 5 tests — (1) input has only summaries (with an injection text in `raw` and a `parsed` value in the State), (2) most severe verdict wins, (3) all failed -> `suspicious`, (4) all placeholders -> `pending` and no Round 2, (5) `missing_evidence` in Round 1 -> asks for Round 2; the same in Round 2 -> writes `final` with `not_verified`
-- **Check:** `python -m pytest -q tests/test_orchestrator.py` -> `5 passed`
+### Stage 8B: Approved fixes
+- **Objective:** fix the findings approved on 2026-12-25, without changing the architecture, the routing, the contracts, the Parser's behavior or the Filter's rules.
+- **Fixed:** line endings and the Windows checklist (finding 2); tracing in threads of an agent (3); notes about attachments, repeated and lost headers (4); tests for unprotected rules (5); cancellation inside an agent (7); placeholders in the internal result (8); documents (9); Ctrl+C at every step (10); length of an explanation (11).
+- **Documented only,** in [limitations.md](../limitations.md): how the sender is read (6), slow headers (12), a list that shrinks (13), the time of the download (14), redirects (15).
+- **Decided:** the dataset stays public for now (1). See [decisions.md](../decisions.md).
+- **Validation:** every new rule was broken on purpose, and a test failed each time. All suites pass in a clean installation on both Python versions.
+- **Depends on:** Stage 8A.
+- **Done when:** the fixes are approved.
 
-### Step B4 — Update the State and the graph
-- [ ] `state.py`: add the fields agreed in B0 (`linguistic`, `attacker`, `verification`, `verification_r2`, `round`, `verification_request`); import `AgentSummary` from `agents`
-- [ ] `graph.py`: `build_graph(the_filter, agents=PLACEHOLDER_AGENTS)` — tests can pass slow, broken or fake agents
-- [ ] Remove the `agents_pending` node and its edge
-- [ ] `after_filter` returns `ANALYSIS_AGENTS` (a **list** -> the two run in parallel) instead of `"agents_pending"`
-- [ ] `for name in ANALYSIS_AGENTS: g.add_node(name, make_agent_node(name, agents[name], ANALYSIS_TIMEOUT))`
-- [ ] `g.add_node("verification", make_verification_node(agents["verification"], VERIFICATION_TIMEOUT))` and `g.add_node("orchestrator", orchestrator_node)`
-- [ ] `add_conditional_edges("filter", after_filter, ["filter_stop", *ANALYSIS_AGENTS])` (never a list inside a dict: `TypeError: unhashable type: 'list'`)
-- [ ] `add_edge(ANALYSIS_AGENTS, "verification")` — a list as the start = **wait for both** before Verification
-- [ ] `add_edge("verification", "orchestrator")`
-- [ ] `after_orchestrator(state)`: `"final"` in the State -> `END`, else -> `"verification"` (Round 2). `add_conditional_edges("orchestrator", after_orchestrator, ["verification", END])`
-- [ ] Keep `parser`, `after_parser`, `processing_failure` and `filter_stop` exactly as in Phase A
-- **Check:** the Mermaid drawing shows: 2 dotted edges out of `parser`; 3 dotted edges out of `filter` (`filter_stop`, `linguistic`, `attacker`); 2 solid edges into `verification` (from `linguistic` and `attacker`) plus 1 dotted edge from `orchestrator`; 1 solid edge `verification -> orchestrator`; 3 edges into `__end__` (`processing_failure`, `filter_stop`, `orchestrator`)
+### Stage 8B.2: Repository restructuring
+- **Objective:** one package, `decoyai`, in which every component has one obvious place. The review and plan (Stage 8B.1) were approved on 2026-12-25.
+- **Approach:** in this order, each in its own commits: the shared configuration and the Parser; the Filter; contracts, agents and pipeline; SQLite only in `filter/db.py`; documents; validation. The decisions are in [decisions.md](../decisions.md).
+- **Expected behavior:** no functional change. Only imports, packaging and the paths of local data change.
+- **Validation:** the same tests before and after, the same code apart from imports and paths, the same graph, JSON Schema, command output and exit codes.
+- **Depends on:** Stage 8B.
+- **Done when:** the validation passes and the restructuring is approved.
 
-### Step B5 — Async `main.py` with several emails
-- [ ] `async def run(paths)`: `start_filter()` once, `build_graph`, then `await app.abatch(inputs)`
-- [ ] Measure the time with `time.perf_counter()` and print it
-- [ ] `main()` accepts one or more `.eml` paths and calls `asyncio.run(run(...))`
-- **Check:** `python main.py a.eml b.eml c.eml` -> under 1 second for all three; every email that passes the Filter shows `"verdict": "pending"` and `"rounds": 1`
+### Stage 8B.3: Final adjustments
+- **Objective:** close the two open points that the reviews left before Stage 8C.
+- **Approach:** two separate changes. An email that no analyst could analyze is `pending` as long as one of them is a placeholder. Outside tracing is switched off for every test run. The decisions are in [decisions.md](../decisions.md).
+- **Expected behavior:** only the result of that one case changes. The graph, the routing, the State, the contracts and the protection of `run_email` stay as they are.
+- **Validation:** every combination of placeholder, failed and completed analysts; a test run with tracing switched on, with a control test that shows a leak; each new rule broken on purpose.
+- **Depends on:** Stage 8B.2.
+- **Done when:** the adjustments are approved.
 
-### Step B6 — Update the graph tests
-- [ ] `tests/test_graph.py`: helper `run(raw, graph=app)` = `asyncio.run(graph.ainvoke(...))` (no pytest-asyncio plugin)
-- [ ] The free-mail test now checks: all three agents `not_implemented`, `decided_by == "orchestrator"`, `verdict == "pending"`, `rounds == 1`, no `verification_r2`; the filter-stop test also checks that no agent ran
-- [ ] Test-only helper `slow(name, seconds)` (waits, then answers `ok`)
-- [ ] New `test_analysis_agents_run_in_parallel`: `linguistic` and `attacker` wait 1 s each, `verification` is a placeholder -> the graph finishes in under 1.8 s
-- [ ] New `test_verification_runs_after_both`: a fake `verification` that records which summaries it saw in the State -> it saw **both** `linguistic` and `attacker`
-- [ ] New `test_round2_runs_exactly_once`: a fake `verification` that always reports `missing_evidence` and counts its calls -> called exactly **2** times, `final["rounds"] == 2`, `final["not_verified"]` is not empty
-- [ ] New `test_failing_agent_does_not_crash_graph` (a broken `attacker` -> `status == "failed"`, listed in `failed_agents`, `verification` still runs)
-- [ ] The parser-failure test and the sample-email tests still pass unchanged in meaning
-- **Check:** in `nodes/pipeline`: `python -m pytest -q` -> all pass (the 10 from Phase A + 4 new graph tests + 5 Orchestrator tests = `19 passed`)
+### Stage 8C: Final validation and PR preparation
+- **Objective:** a branch ready for the team to merge.
+- **Approach:** in this order: an approved push of the feature branch, because the team needs it for the next step; the Windows checklist, on a real Windows computer; the Definition of Done below, item by item; a draft of the PR.
+- **Expected behavior:** no functional change.
+- **Depends on:** Stage 8B.3.
+- **Done when:** every item passes and the PR draft is ready. Each push, the PR and the merge need their own approval.
 
-### Step B7 — Commit
-- [ ] Commit: `feat(pipeline): full skeleton with round 1, round 2 and orchestrator`
-- [ ] Update the decisions log in the root `CLAUDE.md` if anything changed
-- **Check:** `19 passed`; the graph drawing matches the project diagram
+## Document classification
 
-**Phase B is done when:** Steps B0-B7 are ticked. Then stop and wait for Alon to unlock Phase C.
+| Document | Class | Action | Stage |
+|---|---|---|---|
+| `docs/parser/normalized-email-v1.md` | Active | Examples replaced by synthetic ones; a Parser test reads it | 7.5 |
+| `docs/parser/decision-log.md` | Active | Examples replaced by synthetic ones | 7.5 |
+| `CLAUDE.md` | Needs update | Reduced to working rules and links | 0 |
+| `docs/README.md` | Needs update | Rewritten in English | 0 |
+| `README.md` | Needs update | Entry point with the current commands; updated as they change and completed in Stage 7 | 0, 1, 7 |
+| `docs/parser/implementation-plan.md` | Needs update | Fix the old branch and "waiting for review" status; mark Increments 2-4 as future work, not the active plan | 7 |
+| `docs/filter/instructions.md` | Needs update | English template, installation, and the rules still valid in the Filter plan | 7 |
+| `GRAPH_ARCHITECTURE.md` | Superseded once translated | Becomes `architecture.md`; Hebrew original archived | 0 |
+| `CLAUDE_HANDOFF.md` | Superseded once absorbed | Its content is in this plan; original archived | 0 |
+| `docs/pipeline/plan.md` (current text) | Superseded | Archived; this plan takes its place | 0 |
+| `docs/pipeline/phase-b-guide-he.md` | Superseded | Archived | 0 |
+| `docs/pipeline/langgraph-work-plan-he.pdf` | Superseded | Archived | 0 |
+| `docs/filter/plan.md` | Superseded | Its stages are finished or moved to this plan. Safe-download rules moved to `instructions.md`; archived | 7 |
+| Six Hebrew Filter PDFs (stages 2-6, run guide) | Superseded as instructions | Archived as background material | 7 |
+| `docs/filter/Filter_Summary_Short.pdf` | Possibly redundant | Archived; confirm against `instructions.md` | 7 |
 
-## Phase C — Real LLM agents, one at a time (LOCKED)
+All actions are done. Each PDF was read before it was moved, and no document was deleted. Archive rules are in [docs/README.md](../README.md).
 
-Do not start. Outline only (PDF p. 30). Needs Phase B done and the choice of LLM provider and model.
-When Phase C is unlocked, each real agent (and the LLM abstraction layer) gets its own folder `docs/<part>/` with its own `plan.md`, and a row in the table in `docs/README.md` (see the rule in `CLAUDE.md`). This file keeps only the wiring steps of the pipeline.
-The order of the agents stays as in Phase B (Linguistic ∥ Attacker -> Verification, Round 2 = Verification only); Phase C only swaps a placeholder for a real `analyze` function.
+## Trade-offs and risks
+
+| Topic | Meaning |
+|---|---|
+| Small Filter changes | `pyproject.toml` and the English template, approved with this plan. The download repair is separate, in Stage 1.5. Detection rules do not change |
+| Editable install only | Fine for development. The Filter finds `data/` in the repository from its own place, so a normal install would need another path |
+| One package | Someone who works only on the Parser also installs LangGraph. In return there is one installation, and a test keeps the parts independent |
+| Versions | `langgraph==1.3.1` is pinned, the rest use ranges. No lock file, because the team uses different operating systems and Python versions |
+| More files | The cost of a modular structure, reduced by grouping nodes and having no empty folders |
+| No timeout enforcement | A stuck agent blocks its own email. Acceptable for a skeleton; must be solved before real agents |
+
+## End-to-end verification
+
+1. New environment, installed with `pip install -e ".[dev]"`.
+2. `python -m pytest` in the repository root.
+3. `decoyai-pipeline` on the three sample emails. With the real list all three should give `pending`, because the made-up domain `secure-account-verify.example` is only on the test list. The integration tests cover the `phishing` path.
+4. A file over 25 MiB gives `suspicious` with `parse_failed`.
+5. The generated Mermaid diagram matches `architecture.md`.
+
+**Result, 2026-12-23, commit `a2eb9f0`, in a new clone on Linux:** all five passed.
+
+| Suite | Python 3.12.3 | Python 3.14.11 |
+|---|---|---|
+| Parser | 129 passed, 13 skipped (they need private emails) | the same |
+| Filter | 231 passed | the same |
+| Pipeline | 344 passed | the same |
+
+With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
+
+**Parser tests since Stage 7.5:** 145 passed and 4 skipped without private emails, 149 passed with them. The 13 acceptance tests now run everywhere, on a synthetic email.
+
+**Result after Stage 8B, 2026-12-25, commit `0b63832`, in a new clone on Linux:** all five passed again.
+
+| Suite | Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|---|
+| Parser | 145 passed, 4 skipped | the same | the same |
+| Filter | 232 passed | the same | the same |
+| Pipeline | 440 passed | the same | the same |
+
+**Result after Stage 8B.2, 2026-12-25, commit `78d535a`, in new clones on Linux:** all five passed again, now with one test run for the whole project.
+
+| Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|
+| 835 passed, 4 skipped | the same | the same |
+
+Before the restructuring there were 821 tests. All are still there, except that the 8 tests of the old import rules became 26 for the whole project. With the private sample email, 839 pass. The old and the new command gave the same output and exit codes for nine cases, and the graph and the JSON Schema are identical.
+
+**Result after Stage 8B.3, 2026-12-25, commit `866db94`, in new clones on Linux:**
+
+| Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|
+| 894 passed, 4 skipped | the same | the same |
+
+With the private sample email, 898 pass, also on a computer with tracing switched on, where a local stand-in for the service received nothing. The graph is identical, and the command gives the same output and exit codes as before the restructuring.
+
+**Not tested: a real Windows computer.**
+
+## Definition of done for the milestone
+
+The checked items were verified again in Stage 8B, on Linux. They are checked once more in Stage 8C.
+
+- [x] The project installs in a clean environment
+- [x] Existing Parser and Filter functionality is preserved
+- [x] The approved architecture is implemented and every execution path works
+- [x] Placeholder agents can be replaced without changing the graph
+- [x] The two analysts run in parallel, and L1 runs once after both
+- [x] L2 cannot create an infinite loop
+- [x] Error handling is consistent, and one failed email does not affect the others
+- [x] The user-facing output contains only the verdict and the explanation
+- [x] All automated tests pass
+- [x] The generated graph diagram matches the implementation and `architecture.md`
+- [x] Documentation is accurate, with one authority per topic
+- [x] The current files hold no secrets, virtual environments, temporary files or private email data (every tracked file scanned in Stage 7.5)
+- [ ] Real emails in the Git history: **not resolved**. Commits already on GitHub, including `main`, still hold two real emails. Cleaning the current files does not remove them. The team must decide whether to accept this or to rewrite the history
+- [x] The project was tested on Python 3.14 (on Linux)
+- [ ] The Windows checklist was performed by the team, on a real Windows computer
+- [ ] Both developers can explain the system
+- [ ] Stage 8C is done, and the branch is ready to merge

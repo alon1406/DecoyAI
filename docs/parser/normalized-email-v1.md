@@ -1,9 +1,9 @@
 # NormalizedEmail v1: Output Contract
 
-**Status:** v1 contract, in implementation (Increment 1 done) · **Updated:** 2026-12-09
+**Status:** v1 contract, in implementation (Increment 1 done) · **Updated:** 2026-12-23 (examples only)
 **Companion documents:**
 - [decision-log.md](decision-log.md): why each rule is what it is, and the evidence behind it.
-- [implementation-plan.md](implementation-plan.md): how it gets built. It includes the `legit_0001.eml` target output.
+- [implementation-plan.md](implementation-plan.md): how it gets built. It includes the `plain_reply.eml` target output.
 
 This file replaces the earlier draft of the same name. §6 lists what changed from that draft; §7 lists what Increment 1 made precise.
 
@@ -150,7 +150,7 @@ Each field is `null` when its header is absent. A field expected once (all of th
    Each code is recorded at most once per header field.
 3. Trim leading and trailing spaces and tabs.
 
-For example, the `legit_0001` `Received` header folded with `\n\t` keeps the tab: `…[95.216.194.37])\tby mx-eu-03…`. `Reply-To: <dev@httpd.apache.org>` keeps its angle brackets.
+For example, the first `Received` header of `plain_reply.eml`, folded with `\n\t`, keeps the tab: `…[192.0.2.37])\tby in.archive…`. `Reply-To: <dev@lists.example.org>` keeps its angle brackets.
 
 ### 3.4 `email.parts[]`
 
@@ -301,7 +301,7 @@ A label resolves only if, after trimming, removing quotes and lowercasing, it is
 **How the list was chosen:**
 - **Included:** character sets registered with IANA or defined by the WHATWG Encoding Standard that Python implements. Aliases come from the WHATWG and IANA label lists.
 - **Superset decoders:** where WHATWG decodes a label with a superset, the same superset is used: `shift_jis` → `cp932`, `euc-kr` → `cp949`, `big5` → `big5hkscs`, and `gb2312` is an alias of `gbk`.
-- **Kept strict, unlike WHATWG:** `us-ascii` and `iso-8859-1` are **not** folded into windows-1252. A failing `us-ascii` default is informative, and `phishing_0001` reports `iso-8859-1` (§5.2). Note that `iso-8859-1` defines all 256 bytes, so it never fails.
+- **Kept strict, unlike WHATWG:** `us-ascii` and `iso-8859-1` are **not** folded into windows-1252. A failing `us-ascii` default is informative, and `phishing_alternative.eml` reports `iso-8859-1` (§5.2). Note that `iso-8859-1` defines all 256 bytes, so it never fails.
 - **Refused** (not listed, so they resolve to nothing):
   - codecs that are not character sets or that rewrite text: `utf-7`, `unicode_escape`, `raw_unicode_escape`, `idna`, `punycode`, `rot13`, `base64`, `hex`, `zlib`, `quopri`, `uu`, `bz2`, `charmap`, `undefined`;
   - Windows-only codecs: `mbcs`, `oem`;
@@ -434,64 +434,64 @@ Each has a defined point where it applies and a defined result. Values and calib
 
 ## 5. Examples
 
-Values were measured on the raw dataset files (`emails/`). `…` marks omitted content. `// illustrative` marks values that depend on a rule whose exact output is fixed only by its implementation tests.
+The emails of §5.1, §5.2 and §5.4 are synthetic and live in `tests/parser/fixtures/`; the one of §5.3 is a generated message of the dataset. No example quotes a real email. `…` marks omitted content. `// illustrative` marks values that depend on a rule whose exact output is fixed only by its implementation tests.
 
-### 5.1 `legit_0001.eml`
+### 5.1 `plain_reply.eml`
 
 This is the Increment 1 target. The full expected output is in [implementation-plan.md §3](implementation-plan.md).
 
-### 5.2 `phishing_0001.eml`: plain and HTML alternatives, one link
+### 5.2 `phishing_alternative.eml`: plain and HTML alternatives, one link
 
 ```jsonc
 {
   "schema_version": "1.0", "status": "complete",
-  "source": { "sha256": "a5009de34cd6019a589049243ec780dc2101e9358795e21adcf1a12b3272059b", "size_bytes": 4783 },
+  "source": { "sha256": "d857fba216ca9fb02d17e195c35b96939f43894bb9350c1eadfbbdef97a8f65e", "size_bytes": 3134 },
   "coverage": { "headers": "complete", "mime": "complete" },
   "email": {
     "message": {
-      "subject":     { "value": "USAA: Account Suspension", "header_index": 18, "status": "complete" },
-      "date":        { "value": "2015-06-12T10:09:16", "utc_offset": "-05:00", "header_index": 21, "status": "complete" },
+      "subject":     { "value": "Example Bank: Access Limited", "header_index": 18, "status": "complete" },
+      "date":        { "value": "2026-03-13T10:09:16", "utc_offset": "-05:00", "header_index": 21, "status": "complete" },
       "message_id":  null,                                              // absent in the file
-      "from":        { "addresses": [{ "display_name": "USAA", "address": "Onlinesecure@epri.com" }], "header_index": 20, "status": "complete" },
-      "to":          { "addresses": [{ "display_name": "Recipients", "address": "Onlinesecure@epri.com" }], "header_index": 19, "status": "complete" },
-      "return_path": { "addresses": [{ "display_name": "", "address": "onlinesecure@epri.com" }], "header_index": 0, "status": "complete" },
+      "from":        { "addresses": [{ "display_name": "Example Bank", "address": "Onlinesecure@mailer.example.net" }], "header_index": 20, "status": "complete" },
+      "to":          { "addresses": [{ "display_name": "Recipients", "address": "Onlinesecure@mailer.example.net" }], "header_index": 19, "status": "complete" },
+      "return_path": { "addresses": [{ "display_name": "", "address": "onlinesecure@mailer.example.net" }], "header_index": 0, "status": "complete" },
       "sender": null, "reply_to": null, "cc": null, "bcc": null, "in_reply_to": null, "references": null
     },
     "headers": [ /* 26 entries; "Received" at 3, 4, 12, 13, 14, 15 */
       { "index": 23, "name": "X-Status", "source_value": "", "value": "" } ],
     "parts": [
       { "part_id": "1", "parent_id": null, "content_type": "multipart/alternative", "content_type_source": "header",
-        "params": { "boundary": "===============0332546817==" }, "transfer_encoding": null, "disposition": null,
+        "params": { "boundary": "===============0123456789==" }, "transfer_encoding": null, "disposition": null,
         "filename": null, "content_id": null, "role": "container", "role_reason": "multipart",
         "transfer_status": null, "size": null, "sha256": null, "headers": [],
-        "preamble": "You will not see this in a MIME-aware mail reader.", "epilogue": "" },
+        "preamble": "This is a multi-part message in MIME format.", "epilogue": "" },
       { "part_id": "1.1", "parent_id": "1", "content_type": "text/plain", "content_type_source": "header",
         "params": { "charset": "iso-8859-1" }, "transfer_encoding": "quoted-printable", "disposition": null,
         "filename": null, "content_id": null, "role": "body", "role_reason": "inline_text",
-        "transfer_status": "complete", "size": { "encoded": 550, "decoded": 514 },
-        "sha256": "8e1456729728c255b8fbffec67c1264e2f2e425cd4eb2d7c83c4928d4b567bee",
+        "transfer_status": "complete", "size": { "encoded": 368, "decoded": 342 },
+        "sha256": "52f5c5e97bcd1531dfa0bf9c373ab950ebec92df17508edc5dcb2b74d8ca10ee",
         "headers": [ { "index": 3, "name": "Content-Description", "source_value": "Mail message body", "value": "Mail message body" } /* + 3 more */ ],
         "preamble": null, "epilogue": null },
       { "part_id": "1.2", "parent_id": "1", "content_type": "text/html", "…": "same pattern",
-        "transfer_status": "complete", "size": { "encoded": 1075, "decoded": 1037 },
-        "sha256": "e7c352f0990e2fb808a1295277a5bfeb591d1cabcabe9eef6c3771d42803e009" }
+        "transfer_status": "complete", "size": { "encoded": 611, "decoded": 581 },
+        "sha256": "ae3ec1e7f84f0e5b4454403f8fecdb7be2d441e198fd6d57562823819735415a" }
     ],
     "body": { "variants": [
       { "part_id": "1.1", "kind": "plain", "alternative_group": "1",
         "decoded": { "status": "complete", "charset_declared": "iso-8859-1", "charset_used": "iso-8859-1", "charset_source": "declared",
-                     "text": " \n \nDear Customer, \nThe online account with us will be suspended. (reason: terms of service violation). \n…" },
+                     "text": " \n \nDear Customer, \nYour access to online services will be limited on Friday. (reason: details not confirmed). \n…" },
         "text_from_html": null,
         "links": { "status": "complete", "count": 0 } },                // the scan ran and found nothing
       { "part_id": "1.2", "kind": "html", "alternative_group": "1",
         "decoded": { "status": "complete", "charset_declared": "iso-8859-1", "charset_used": "iso-8859-1", "charset_source": "declared",
-                     "text": "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-8859-1\"/></head><img class=\"\" src=\"https://ci4.googleusercontent.com/proxy/…\">\n <br>\n <br>Dear Customer,\n …" },
-        "text_from_html": { "status": "complete", "text": "Dear Customer,\nThe online account with us will be suspended. (reason: terms of service violation).\n…" },  // illustrative
+                     "text": "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-8859-1\"/></head><img class=\"\" src=\"https://images.example.net/proxy/…\">\n <br>\n <br>Dear Customer,\n …" },
+        "text_from_html": { "status": "complete", "text": "Dear Customer,\nYour access to online services will be limited on Friday. (reason: details not confirmed).\n…" },  // illustrative
         "links": { "status": "complete", "count": 1 } }
     ] },
     "links": [
       { "part_id": "1.2", "found_in": "body", "kind": "html_a_href", "occurrence_index": 0,
-        "target": "http://www.realestate.co.th/public/assets/plugins/bootstrap/fonts/wx.htm",   // data only, never fetched
-        "text": "please click here as soon as possible", "images": [] }
+        "target": "http://login.phish.example/public/assets/fonts/confirm.htm",   // data only, never fetched
+        "text": "please confirm your details here", "images": [] }
     ],
     "attachments": []
   },
@@ -552,7 +552,7 @@ The attachment's text contains one bare email address and no URL, so `links.coun
 
 ### 5.4 A failure that stays local (Increment 4 fixture)
 
-The fixture is `phishing_0001.eml` with part 1.2 rewritten as `Content-Transfer-Encoding: base64` plus a payload whose length is invalid. It is built by a script in the test suite.
+The fixture is `phishing_alternative.eml` with part 1.2 rewritten as `Content-Transfer-Encoding: base64` plus a payload whose length is invalid. It is built by a script in the test suite.
 
 ```jsonc
 {
@@ -610,7 +610,7 @@ The fixture is `phishing_0001.eml` with part 1.2 rewritten as `Content-Transfer-
 - The role rule now checks `message/rfc822` before `multipart/*`, and adds rule 3 (`inside_attachment`) and the `multipart/related` root rule.
 - The charset rule gains an allowlist and an explicit candidate order.
 - The transfer-decoding status table, the HTML text rules and the link rules are now defined.
-- Example values were corrected. The unfolded `Received` header keeps its tab, and the `phishing_0001` epilogue is `""`.
+- Example values were corrected. The unfolded `Received` header keeps its tab, and the epilogue in §5.2 is `""`.
 
 ## 7. Changes during Increment 1 (2026-12-09)
 

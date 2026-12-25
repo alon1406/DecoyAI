@@ -1,65 +1,54 @@
-# DecoyAI — מסמכי עבודה ותוכניות
+# DecoyAI Documentation
 
-כל התוכניות והמסמכים של הבנייה נמצאים כאן, **תיקייה אחת לכל חלק**.
-הקוד נשאר תחת `nodes/`. כאן רק תוכניות, החלטות והסברים.
+Start here to find the current state of the project and the right document for each topic.
 
-**בכל פעם שיושבים לעבוד:** קוראים קודם את טבלת "איפה אנחנו" למטה, ואחר כך את `plan.md` של החלק שעובדים עליו.
+**New to the project?** Read in this order: the [project README](../README.md) (what it is, install, run), [pipeline/architecture.md](pipeline/architecture.md) (how it works), [decisions.md](decisions.md) (why it is built this way), [limitations.md](limitations.md) (what is missing). Then read [src/decoyai/README.md](../src/decoyai/README.md) and the README of the part you work on.
 
----
+## Status
 
-## איפה אנחנו
+Updated: 2026-12-25
 
-עודכן לאחרונה: **21.12.2026** (אלון)
+| Part | Code | State | Next |
+|---|---|---|---|
+| Pipeline | `src/decoyai/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 8B.3 (final adjustments) awaiting review | Stage 8C, final validation and PR preparation. See [pipeline/plan.md](pipeline/plan.md) |
+| Parser | `src/decoyai/parser` | Increment 1 done: plain-text emails | Increment 2 (multipart, HTML text and links), after the Database Foundation |
+| Filter | `src/decoyai/filter` | Done. List download repaired in Stage 1.5 | First user of the central database, in the Database Foundation milestone |
+| Agents and Orchestrator | `src/decoyai/agents` | Placeholder agents, connected to the complete graph | Real agents, after the Parser |
+| Database | - | Not started. The direction is in [decisions.md](decisions.md#2026-12-25-direction-of-the-database-foundation-milestone) | **The next milestone,** after this one is merged |
+| UI (mock mail client) | - | Not started | - |
 
-| חלק | אחראי | קוד | מצב | הצעד הבא |
-|---|---|---|---|---|
-| **Filter** | אלון | `nodes/filterNode` | גמור. 179 טסטים עוברים | Stage 5 (שילוב) נעשה עכשיו דרך ה-pipeline |
-| **Parser** | דניאל | `nodes/parserNode` | Increment 1 גמור. 129 עוברים, 13 skipped | Increment 2: MIME alternatives וקישורים |
-| **Pipeline (LangGraph)** | אלון + דניאל | `nodes/pipeline` | Phase A גמור חוץ מציור Mermaid. Phase B נפתח 21.12 | Phase A צעד 8 (Mermaid), ואז **B0**: החלטות עם דניאל |
-| **סוכנים (Linguistic, Attacker, Verification)** | — | — | placeholders ב-Phase B. סוכנים אמיתיים ב-Phase C (נעול) | אחרי Phase B ובחירת ספק LLM |
-| **Orchestrator** | — | — | כלל פשוט ב-Phase B. LLM ב-Phase C (נעול) | אחרי Phase B |
-| **UI (mock mail client)** | — | — | לא התחיל | — |
+## One authority per topic
 
----
+| Topic | Document |
+|---|---|
+| Overview, install, configure, run, test | [README.md](../README.md) |
+| Working rules, for developers and AI assistants | [CLAUDE.md](../CLAUDE.md) |
+| **Current work (the only active plan)** | [pipeline/plan.md](pipeline/plan.md) |
+| Architecture, State, contracts, constraints | [pipeline/architecture.md](pipeline/architecture.md) |
+| Project decisions, active and open, and why | [decisions.md](decisions.md) |
+| **Known limitations and future work** | [limitations.md](limitations.md) |
+| Package layout, import rules, how to add an agent | [src/decoyai/README.md](../src/decoyai/README.md) |
+| Parser output | [parser/normalized-email-v1.md](parser/normalized-email-v1.md) |
+| Parser decisions | [parser/decision-log.md](parser/decision-log.md) |
+| Filter rules and decisions | [filter/instructions.md](filter/instructions.md) |
+| Parser and Filter code layout and commands | [src/decoyai/parser/README.md](../src/decoyai/parser/README.md), [src/decoyai/filter/README.md](../src/decoyai/filter/README.md) |
+| Local data: database and sample emails | [data/README.md](../data/README.md) |
 
-## מבנה התיקייה
+If two documents disagree, the one listed here for that topic wins. Report the disagreement so it can be fixed.
 
-```
-docs/
-├── README.md                  this file: where we are + index
-├── filter/
-│   ├── plan.md                stages and checkboxes
-│   ├── instructions.md        rules, decisions log, open decisions
-│   └── *.pdf                  Hebrew explanations per stage, run guide, summary
-├── parser/
-│   ├── implementation-plan.md increments and acceptance checks
-│   ├── decision-log.md        decisions and experiments
-│   └── normalized-email-v1.md the output contract (read by a Parser test)
-└── pipeline/
-    ├── plan.md                phases A/B/C with checkboxes (the main plan now)
-    ├── phase-b-guide-he.md    step-by-step explanation of Phase B
-    └── langgraph-work-plan-he.pdf  Hebrew explanation of Phase A
-```
+## Reference only
 
-**כלל: חלק חדש = תיקייה חדשה כאן.** כשמתחילים חלק חדש (למשל סוכן אמיתי ב-Phase C, ה-UI, ה-History Store):
-1. פותחים `docs/<part>/` עם `plan.md` משלו: צעדים עם checkboxes ו-"Check" לכל צעד, באותו סגנון כמו `docs/pipeline/plan.md`.
-2. מוסיפים שורה לטבלה "איפה אנחנו".
-3. כל המסמכים של החלק (תוכניות, מדריכים, PDF-ים, החלטות) נשמרים בתיקייה שלו, אף פעם לא תחת `nodes/`.
+Not an active plan.
 
-הכלל כתוב גם ב-`CLAUDE.md`, כך ש-Claude ב-Cursor עובד לפיו.
+| Document | Note |
+|---|---|
+| [parser/implementation-plan.md](parser/implementation-plan.md) | Increments 2 to 4 are future work |
 
----
+[archive/](archive/README.md) holds superseded documents. Nothing in it is an instruction.
 
-## נוהל סנכרון (אלון ודניאל)
+## Keeping this up to date
 
-**בתחילת ישיבת עבודה:**
-1. `git pull` על הענף שעובדים עליו.
-2. קוראים את "איפה אנחנו" ואת `plan.md` של החלק. הצעד הנוכחי = **הצעד הראשון שלא מסומן**.
-
-**בסוף ישיבת עבודה:**
-1. מסמנים ב-`plan.md` את הצעדים שה-Check שלהם עבר.
-2. מעדכנים את השורה של החלק בטבלה "איפה אנחנו" ואת התאריך.
-3. החלטה חדשה → נכתבת ביומן ההחלטות ב-`CLAUDE.md` (ברמת הפרויקט), או ב-`instructions.md` / `decision-log.md` של החלק.
-4. commit ו-push, כדי שהשני יראה.
-
-**עוזרי AI (Claude ב-Cursor, Claude בצ'אט)** לא חולקים זיכרון. מבחינתם, מה שלא כתוב בקבצים האלה לא קרה.
+- Update the status table when a stage is completed.
+- Record a new decision in its log before writing the code that depends on it.
+- A new part of the system gets its own folder, `docs/<part>/`, and a row in the tables above. There is still only one active plan at a time, named above.
+- Replaced documents move to `archive/` with a banner and a row in its index. Nothing is deleted without approval.

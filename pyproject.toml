@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decoyai"
+version = "0.1.0"
+description = "DecoyAI: detects, classifies and explains AI-generated phishing emails."
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.13,<3",
+    "tldextract>=5",
+    "requests>=2.31",
+    "langgraph==1.3.1",
+    "langsmith",  # comes with langgraph; used only to switch its tracing off
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "jsonschema>=4.26",
+]
+
+[project.scripts]
+decoyai-pipeline = "decoyai.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"decoyai.filter" = ["schema.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

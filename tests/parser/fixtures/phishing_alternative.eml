@@ -1,0 +1,85 @@
+Return-Path: <onlinesecure@mailer.example.net>
+X-Original-To: user@example.org
+Delivered-To: user@example.org
+Received: from localhost (localhost [127.0.0.1])
+	by mail.example.org (Postfix) with ESMTP id TEST000001
+	for <user@example.org>; Fri, 13 Mar 2026 11:12:40 -0400 (EDT)
+Received: from mail.example.org [192.0.2.10]
+	by localhost with IMAP (fetchmail-6.3.26)
+	for <user@localhost> (single-drop); Fri, 13 Mar 2026 11:12:40 -0400 (EDT)
+X-Spam-Checker-Version: SpamAssassin on mail.example.org
+X-Spam-Level: **
+X-Spam-Status: No, score=2.1 required=5.0 tests=HTML_MESSAGE,
+	HTML_IMAGE_ONLY_24 autolearn=no
+X-Virus-Scanned: example-scanner at mail.example.org
+X-Policy: checked
+X-Mail-Filter: none
+X-Quarantine: no
+Received: from mx.example.org (mx.example.org [192.0.2.11])
+	by mail.example.org (Postfix) with ESMTP id TEST000002
+	for <user@example.org>; Fri, 13 Mar 2026 11:12:38 -0400 (EDT)
+Received: from gateway.example.net (gateway.example.net [198.51.100.20])
+	by mx.example.org (Postfix) with ESMTPS id TEST000003
+	for <user@example.org>; Fri, 13 Mar 2026 11:12:36 -0400 (EDT)
+Received: from mailer.example.net (unknown [198.51.100.21])
+	by gateway.example.net (Postfix) with ESMTP id TEST000004;
+	Fri, 13 Mar 2026 10:11:02 -0500 (CDT)
+Received: from [203.0.113.99] (unknown [203.0.113.99])
+	by mailer.example.net (Postfix) with ESMTPA id TEST000005;
+	Fri, 13 Mar 2026 10:09:17 -0500 (CDT)
+Content-Type: multipart/alternative; boundary="===============0123456789=="
+MIME-Version: 1.0
+Subject: Example Bank: Access Limited
+To: Recipients <Onlinesecure@mailer.example.net>
+From: Example Bank <Onlinesecure@mailer.example.net>
+Date: Fri, 13 Mar 2026 10:09:16 -0500
+X-Priority: 3
+X-Status:
+X-Keywords:
+X-UID: 1
+
+This is a multi-part message in MIME format.
+--===============0123456789==
+Content-Type: text/plain; charset="iso-8859-1"
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Description: Mail message body
+
+=20
+=20
+Dear Customer,=20
+Your access to online services will be limited on Friday. (reason: details =
+not confirmed).=20
+=20
+A fee of =A310 applies if the details are not confirmed in time. To keep yo=
+ur access, please open the message in a mail program that shows web pages a=
+nd follow the instructions there.=20
+=20
+Thank you,=20
+Example Bank Customer Service=20
+
+--===============0123456789==
+Content-Type: text/html; charset="iso-8859-1"
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Description: Mail message body
+
+<html><head><meta http-equiv=3D"Content-Type" content=3D"text/html; charset=
+=3Diso-8859-1"/></head><img class=3D"" src=3D"https://images.example.net/pr=
+oxy/logo.png?size=3D600&id=3D1">
+ <br>
+ <br>Dear Customer,
+ <br>
+ <br>Your access to online services will be limited on Friday. (reason: det=
+ails not confirmed).
+ <br>
+ <br>A fee of =A310 applies if the details are not confirmed in time. To ke=
+ep your access,
+ <a href=3D"http://login.phish.example/public/assets/fonts/confirm.htm" tar=
+get=3D"_blank">please confirm your details here</a>.
+ <br>
+ <br>Thank you,
+ <br>Example Bank Customer Service
+</html>
+
+--===============0123456789==--
