@@ -42,8 +42,6 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Concurrency | One constant, `MAX_CONCURRENT_EMAILS`, default 3, also a parameter |
 | Failure isolation | Each email runs in its own wrapper that returns an emergency result |
 | Timeouts and retries | Time is measured only. Limits are deferred; no automatic retries |
-| Package | `decoyai_pipeline`, an installable package organized by responsibility |
-| Filter packaging | The Filter gets a `pyproject.toml`, installed in editable mode, so `PYTHONPATH` is no longer needed |
 | Language | English for code, documents, system output and working discussions |
 | Way of working | Claude Code writes the code in approved stages; the developers review and approve each stage |
 | Git | Every push needs its own explicit approval (see `CLAUDE.md`) |
@@ -58,6 +56,32 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Length of an explanation | At most 600 characters, in addition to three sentences and 60 words. 60 English words take about 360 characters, so 600 leaves room for long domain names and only stops text without spaces |
 | Dataset visibility | **Temporary.** The Hugging Face dataset stays public for now. This does not settle its license, redistribution rights, personal data or privacy: see [Open decisions](#open-decisions). Real emails are still never committed or quoted |
 
+### 2026-12-25: Repository structure (Stage 8B.2)
+
+| Topic | Decision |
+|---|---|
+| One package | The whole project is one installable package, `decoyai`, under `src/`, with one `pyproject.toml`. The command stays `decoyai-pipeline` |
+| Modules | `parser`, `filter`, `contracts`, `agents` and `pipeline`. The first three import no other part of the project, and `agents` imports only `contracts`. A test checks it |
+| Execution | `runner.py` and `safe_call.py` live in `pipeline/`. In a folder of their own, that folder and `pipeline/` would import each other |
+| State | `pipeline/state.py`, because it holds the types of the Parser and the Filter. `contracts/` has only what an agent receives and returns, and the final result |
+| Graph nodes | `pipeline/nodes/`. "Node" now means only a node of the graph |
+| SQLite | Only `filter/db.py` knows SQLite. The matching rules do not depend on how the list is stored. No storage framework and no base classes |
+| Local data | Everything downloaded or created on a computer is in the root `data/` folder, and is never committed |
+| No code for the future | No empty folder, unused interface or database module before something needs it |
+
+### 2026-12-25: Direction of the Database Foundation milestone
+
+The next milestone, on `feature/database-foundation`, after Pipeline Foundation is merged into `main`. It comes before large Parser work and real agents. **Nothing of it is implemented, and its detailed design is not decided.**
+
+| Topic | Decision |
+|---|---|
+| Database | MongoDB Atlas, as the central database. The Filter is its first user |
+| Domain list | One shared list with versions, and one central way to update it |
+| Lookup | A direct, indexed query for each email, not a list in memory |
+| Local copy | No stored local copy of the list in the first version. A versioned copy in memory is a possible later optimization, if measurements justify it |
+| Versions | An experiment can use one fixed version of the list, and a new version becomes visible only when it is complete and checked |
+| Privacy | **The current rule stays:** no email content is sent to external services for the blacklist check ([architecture.md, section 9](pipeline/architecture.md#9-security)). A query would send the sender's domain to Atlas, so it needs its own explicit decision in that milestone. See [Open decisions](#open-decisions) |
+
 ### Earlier decisions still in force
 
 | Date | Decision |
@@ -67,14 +91,13 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | 2026-12-10 | The pipeline uses LangGraph (`StateGraph`, nodes and edges only; no checkpointers, no LangGraph Platform), pinned to `langgraph==1.3.1` |
 | 2026-12-10 | The Filter is loaded once at startup, outside the graph, and passed to `build_graph` |
 | 2026-12-10 | `raw` in the State is `bytes` |
-| 2026-12-12 | The pipeline code lives in `nodes/pipeline/` |
 | 2026-12-12 | `sender_domain` comes from the first address of the `From` header (still open, see below) |
 | 2026-12-12 | Python 3.12 or newer for the whole project |
 | 2026-12-12 | An email that cannot be parsed is `suspicious`, never cleared. `complete` and `partial` continue to the Filter |
 | 2026-12-12 | On Windows, the virtual environment is made with the Windows Python, not the MSYS2 Python |
 | 2026-12-12 | Pipeline tests print a table of input, expected and actual results |
 | 2026-12-16 | The two analysts run in parallel, and verification starts only after both finish |
-| 2026-12-21 | Documentation lives under `docs/<part>/`; `nodes/` holds code |
+| 2026-12-21 | Documentation lives under `docs/<part>/` |
 
 ## Why the main choices were made
 
@@ -92,7 +115,7 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Every agent call goes through `safe_call`, and every email through `run_email` | One failure affects one agent or one email, and email text never enters an error message |
 | Missing, empty and unsupported data are kept apart | An agent must not read "we could not see the links" as "there are no links" |
 | Placeholders before real agents | The order of execution, the contracts and the failure paths can be tested without the cost and randomness of a model |
-| One installable package, separate from the Parser and the Filter | Clear responsibilities, and each component can be tested alone |
+| One installable package with separate modules | One installation and one place for everything. A test keeps the modules independent, and each one can be tested alone |
 
 ## Superseded decisions
 
@@ -106,6 +129,10 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | 2026-12-12 | Skip the warm-up graph (Step 0.5) | No longer relevant |
 | 2026-12-16 | "Round 2" repeats the same verification node when key evidence is missing | 2026-12-23, `verification_l2` on Orchestrator request |
 | 2026-12-21 | Phase B plan with `AgentSummary`, agent verdicts, most-severe-verdict rule and per-node timeouts | 2026-12-23, architecture |
+| 2026-12-23 | A separate package `decoyai_pipeline`, and a separate installable package for the Filter | 2026-12-25, one package `decoyai` |
+| 2026-12-23 | The State lives in `contracts/` | 2026-12-25, `pipeline/state.py` |
+| 2026-12-12 | The pipeline code lives in `nodes/pipeline/` | 2026-12-25, `src/decoyai/pipeline/` |
+| 2026-12-21 | `nodes/` holds code | 2026-12-25, `src/decoyai/` |
 | Before 2026-12-23 | Two final classes, "Phishing" and "Legitimate" | 2026-12-23, verdicts |
 
 ## Open decisions
@@ -123,4 +150,7 @@ Do not assume an answer to these. Known limitations that need work rather than a
 | Details of agent failures | Only the exception class name is kept. For real agents, decide on a safe way to record more without email text (Phase C) |
 | Public dataset | Review the license and redistribution rights of the source emails, the personal data in them, and whether the dataset should stay public |
 | Real emails in the Git history | Two real emails remain in older commits, also on GitHub. Accept this, or rewrite the history |
+| Sending the sender's domain to MongoDB Atlas | Direct queries need it, and the privacy rule forbids it today. **To be decided at the start of the Database Foundation milestone, before any code** |
+| Design of the Database Foundation | Failures of the database, network delay, cost, indexes, users and passwords, where the update runs, and how a new version is published |
+| Verdict with a mix of real and placeholder agents | Today `pending` depends only on the Orchestrator. If the real Orchestrator runs before the real analysts, it could decide without any analysis. Decide before the first real agent |
 | Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |

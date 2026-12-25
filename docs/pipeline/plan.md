@@ -19,7 +19,8 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 7 | Documentation and cleanup | Done, approved 2026-12-23 |
 | 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
 | 8A | Final review | Done, approved 2026-12-25 |
-| 8B | Approved fixes | Awaiting review |
+| 8B | Approved fixes | Done, approved 2026-12-25 |
+| 8B.2 | Repository restructuring | In progress |
 | 8C | Final validation and PR preparation | Not started |
 
 ## Scope
@@ -171,11 +172,19 @@ Failure handling is built together with the component it protects, and tests are
 - **Depends on:** Stage 8A.
 - **Done when:** the fixes are approved.
 
+### Stage 8B.2: Repository restructuring
+- **Objective:** one package, `decoyai`, in which every component has one obvious place. The review and plan (Stage 8B.1) were approved on 2026-12-25.
+- **Approach:** in this order, each in its own commits: the shared configuration and the Parser; the Filter; contracts, agents and pipeline; SQLite only in `filter/db.py`; documents; validation. The decisions are in [decisions.md](../decisions.md).
+- **Expected behavior:** no functional change. Only imports, packaging and the paths of local data change.
+- **Validation:** the same tests before and after, the same code apart from imports and paths, the same graph, JSON Schema, command output and exit codes.
+- **Depends on:** Stage 8B.
+- **Done when:** the validation passes and the restructuring is approved.
+
 ### Stage 8C: Final validation and PR preparation
 - **Objective:** a branch ready for the team to merge.
 - **Approach:** in this order: an approved push of the feature branch, because the team needs it for the next step; the Windows checklist, on a real Windows computer; the Definition of Done below, item by item; a draft of the PR.
 - **Expected behavior:** no functional change.
-- **Depends on:** Stage 8B.
+- **Depends on:** Stage 8B.2.
 - **Done when:** every item passes and the PR draft is ready. Each push, the PR and the merge need their own approval.
 
 ## Document classification
