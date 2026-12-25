@@ -2,7 +2,7 @@
 
 Start here to find the current state of the project and the right document for each topic.
 
-**New to the project?** Read in this order: the [project README](../README.md) (what it is, install, run), [pipeline/architecture.md](pipeline/architecture.md) (how it works), [decisions.md](decisions.md) (why it is built this way), [limitations.md](limitations.md) (what is missing). Then read the README in the folder you work on.
+**New to the project?** Read in this order: the [project README](../README.md) (what it is, install, run), [pipeline/architecture.md](pipeline/architecture.md) (how it works), [decisions.md](decisions.md) (why it is built this way), [limitations.md](limitations.md) (what is missing). Then read [src/decoyai/README.md](../src/decoyai/README.md) and the README of the part you work on.
 
 ## Status
 
@@ -10,10 +10,11 @@ Updated: 2026-12-25
 
 | Part | Code | State | Next |
 |---|---|---|---|
-| Pipeline | `nodes/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 8B (approved fixes) awaiting review | Stage 8C, final validation and PR preparation. See [pipeline/plan.md](pipeline/plan.md) |
-| Parser | `nodes/parserNode` | Increment 1 done: plain-text emails | Increment 2 (multipart, HTML text and links), after the current milestone |
-| Filter | `nodes/filterNode` | Done. List download repaired in Stage 1.5 | - |
-| Agents and Orchestrator | `nodes/pipeline`, `agents/` | Placeholder agents, connected to the complete graph | Real agents, after the current milestone |
+| Pipeline | `src/decoyai/pipeline` | The complete graph runs on one or several emails, with placeholder agents. Pipeline Foundation: Stage 8B.2 (repository restructuring) awaiting review | Stage 8C, final validation and PR preparation. See [pipeline/plan.md](pipeline/plan.md) |
+| Parser | `src/decoyai/parser` | Increment 1 done: plain-text emails | Increment 2 (multipart, HTML text and links), after the Database Foundation |
+| Filter | `src/decoyai/filter` | Done. List download repaired in Stage 1.5 | First user of the central database, in the Database Foundation milestone |
+| Agents and Orchestrator | `src/decoyai/agents` | Placeholder agents, connected to the complete graph | Real agents, after the Parser |
+| Database | - | Not started. The direction is in [decisions.md](decisions.md#2026-12-25-direction-of-the-database-foundation-milestone) | **The next milestone,** after this one is merged |
 | UI (mock mail client) | - | Not started | - |
 
 ## One authority per topic
@@ -26,11 +27,12 @@ Updated: 2026-12-25
 | Architecture, State, contracts, constraints | [pipeline/architecture.md](pipeline/architecture.md) |
 | Project decisions, active and open, and why | [decisions.md](decisions.md) |
 | **Known limitations and future work** | [limitations.md](limitations.md) |
-| Pipeline package layout and import rules | [nodes/pipeline/README.md](../nodes/pipeline/README.md) |
+| Package layout, import rules, how to add an agent | [src/decoyai/README.md](../src/decoyai/README.md) |
 | Parser output | [parser/normalized-email-v1.md](parser/normalized-email-v1.md) |
 | Parser decisions | [parser/decision-log.md](parser/decision-log.md) |
 | Filter rules and decisions | [filter/instructions.md](filter/instructions.md) |
-| Parser and Filter code layout and commands | [nodes/parserNode/README.md](../nodes/parserNode/README.md), [nodes/filterNode/README.md](../nodes/filterNode/README.md) |
+| Parser and Filter code layout and commands | [src/decoyai/parser/README.md](../src/decoyai/parser/README.md), [src/decoyai/filter/README.md](../src/decoyai/filter/README.md) |
+| Local data: database and sample emails | [data/README.md](../data/README.md) |
 
 If two documents disagree, the one listed here for that topic wins. Report the disagreement so it can be fixed.
 

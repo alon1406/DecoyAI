@@ -434,7 +434,7 @@ Each has a defined point where it applies and a defined result. Values and calib
 
 ## 5. Examples
 
-The emails of §5.1, §5.2 and §5.4 are synthetic and live in `nodes/parserNode/tests/fixtures/`; the one of §5.3 is a generated message of the dataset. No example quotes a real email. `…` marks omitted content. `// illustrative` marks values that depend on a rule whose exact output is fixed only by its implementation tests.
+The emails of §5.1, §5.2 and §5.4 are synthetic and live in `tests/parser/fixtures/`; the one of §5.3 is a generated message of the dataset. No example quotes a real email. `…` marks omitted content. `// illustrative` marks values that depend on a rule whose exact output is fixed only by its implementation tests.
 
 ### 5.1 `plain_reply.eml`
 

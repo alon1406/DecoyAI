@@ -20,7 +20,7 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
 | 8A | Final review | Done, approved 2026-12-25 |
 | 8B | Approved fixes | Done, approved 2026-12-25 |
-| 8B.2 | Repository restructuring | In progress |
+| 8B.2 | Repository restructuring | Awaiting review |
 | 8C | Final validation and PR preparation | Not started |
 
 ## Scope
@@ -46,11 +46,24 @@ Measured on Linux with Python 3.12.3 and `langgraph` 1.3.1.
 
 ## Structure
 
-The result of Stage 1. The layout, the responsibility of each file and the import rules are in [nodes/pipeline/README.md](../../nodes/pipeline/README.md); the commands are in the [project README](../../README.md). The choices behind it:
+The layout, the responsibility of each part and the import rules are in [src/decoyai/README.md](../../src/decoyai/README.md); the commands are in the [project README](../../README.md); the reasons are in [decisions.md](../decisions.md).
 
-1. **No `nodes/pipeline/docs/`.** The repository already keeps documentation in `docs/<part>/`. Two locations would bring back the confusion we are removing.
-2. **`State` lives in `contracts/`, not `graph/`.** Nodes need the State, and the graph needs the nodes. Keeping State in `graph/` would make the two folders depend on each other.
-3. **Five node files for eight nodes.** Nodes with the same responsibility share a file, such as L1 and L2.
+**Where the files were before Stage 8B.2.** The stage details below use the names of their time.
+
+| Before | Now |
+|---|---|
+| `nodes/parserNode/src/decoyai/email_parser/` | `src/decoyai/parser/` |
+| `nodes/filterNode/phishfilter/`, `offline/update.py`, `data/schema.sql` | `src/decoyai/filter/` |
+| `nodes/pipeline/src/decoyai_pipeline/main.py` | `src/decoyai/main.py` |
+| `decoyai_pipeline/contracts/inputs.py`, `results.py` | `src/decoyai/contracts/` |
+| `decoyai_pipeline/agents/` | `src/decoyai/agents/` |
+| `decoyai_pipeline/contracts/state.py` | `src/decoyai/pipeline/state.py` |
+| `decoyai_pipeline/graph/builder.py`, `graph/routing.py` | `src/decoyai/pipeline/graph.py`, `routing.py` |
+| `decoyai_pipeline/execution/`, `nodes/`, `adapters/` | `src/decoyai/pipeline/` (`runner.py`, `safe_call.py`), `pipeline/nodes/`, `pipeline/adapters/` |
+| `parserNode/tools/`, `filterNode/offline/try_filter.py`, `check_live_source.py` | `scripts/` |
+| `parserNode/schema/` | `docs/parser/` |
+| `parserNode/tests/`, `filterNode/tests/`, `pipeline/tests/unit/`, `pipeline/tests/integration/` | `tests/`, by part, and `tests/integration/` |
+| Three `pyproject.toml`, `pytest.ini`, `requirements-dev.txt` | `pyproject.toml` |
 
 ## Stage details
 
@@ -214,16 +227,16 @@ All actions are done. Each PDF was read before it was moved, and no document was
 | Topic | Meaning |
 |---|---|
 | Small Filter changes | `pyproject.toml` and the English template, approved with this plan. The download repair is separate, in Stage 1.5. Detection rules do not change |
-| Filter is editable-install only | Fine for development. A normal install would need changes to its data paths, which is out of scope |
-| Local packages are not declared as Pipeline dependencies | Otherwise `pip` could download an unrelated PyPI package with the same name. `requirements-dev.txt` installs all three locally |
+| Editable install only | Fine for development. The Filter finds `data/` in the repository from its own place, so a normal install would need another path |
+| One package | Someone who works only on the Parser also installs LangGraph. In return there is one installation, and a test keeps the parts independent |
 | Versions | `langgraph==1.3.1` is pinned, the rest use ranges. No lock file, because the team uses different operating systems and Python versions |
 | More files | The cost of a modular structure, reduced by grouping nodes and having no empty folders |
 | No timeout enforcement | A stuck agent blocks its own email. Acceptable for a skeleton; must be solved before real agents |
 
 ## End-to-end verification
 
-1. New environment, installed with `requirements-dev.txt`.
-2. `python -m pytest` in each of the three folders.
+1. New environment, installed with `pip install -e ".[dev]"`.
+2. `python -m pytest` in the repository root.
 3. `decoyai-pipeline` on the three sample emails. With the real list all three should give `pending`, because the made-up domain `secure-account-verify.example` is only on the test list. The integration tests cover the `phishing` path.
 4. A file over 25 MiB gives `suspicious` with `parse_failed`.
 5. The generated Mermaid diagram matches `architecture.md`.

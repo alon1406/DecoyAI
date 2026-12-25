@@ -14,7 +14,7 @@
 ## 1. Public entry point
 
 ```python
-from decoyai.email_parser import parse, Limits
+from decoyai.parser import parse, Limits
 
 result = parse(raw_bytes, Limits())          # -> ParseResult (Pydantic model)
 result.to_json()                             # deterministic UTF-8 JSON (contract §2)
@@ -48,7 +48,7 @@ One append-only issue log goes through all stages. A failure in one part never s
 ## 3. First target: expected output for `plain_reply.eml`
 
 **About the values:**
-- The email is synthetic: `nodes/parserNode/tests/fixtures/plain_reply.eml`, with fictional people and reserved example domains. It replaced a real email on 2026-12-23 and has the same structure and sizes, so the checks did not get weaker.
+- The email is synthetic: `tests/parser/fixtures/plain_reply.eml`, with fictional people and reserved example domains. It replaced a real email on 2026-12-23 and has the same structure and sizes, so the checks did not get weaker.
 - The values were chosen when the email was written and checked against its raw bytes, not produced by the Parser.
 - `// OMITTED` marks content left out of this document; the golden file has it in full.
 - `// Inc 2` marks fields whose values are first produced in Increment 2.
@@ -151,9 +151,9 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 ### Increment 1: plain-text email end to end (`plain_reply.eml`)
 
 > **Status: implemented on 2026-12-09 and merged to `main`.**
-> - All 10 acceptance checks pass, and so do the unit tests. They were first run on a real email. Since 2026-12-23 they run on the synthetic one, and `tests/test_private_sample.py` repeats the checks that need no quoted values on the real email, if it is available.
+> - All 10 acceptance checks pass, and so do the unit tests. They were first run on a real email. Since 2026-12-23 they run on the synthetic one, and `tests/parser/test_private_sample.py` repeats the checks that need no quoted values on the real email, if it is available.
 > - Expected output: `tests/expected/plain_reply.inc1.json`, with the values of §3. As this section prescribes, it differs from §3 only in the `links` placeholder (`{skipped, null}`) and one `not_yet_implemented` info issue.
-> - §3 omits 35 headers and the middle of the body text. `tests/test_acceptance_inc1.py` checks those against an independent split of the raw bytes.
+> - §3 omits 35 headers and the middle of the body text. `tests/parser/test_acceptance_inc1.py` checks those against an independent split of the raw bytes.
 > - Decisions added while implementing: D39–D42 (decision log).
 
 **Decide first:** D01–D06, D09, D11, D18–D20, D22 core (with the allowlist from E6), D24–D27, D29 (input limit only), **D31**. Also the package name and layout (§6), Python ≥ 3.12 and Pydantic v2.
@@ -197,7 +197,7 @@ Each increment ends with its acceptance checks passing, plus all earlier checks.
 - **Ordering:** link ordering in S8.
 - **Placeholders:** remove the link placeholder statuses.
 
-The email is synthetic: `nodes/parserNode/tests/fixtures/phishing_alternative.eml`. Its values were measured with the Python standard library, not with the Parser.
+The email is synthetic: `tests/parser/fixtures/phishing_alternative.eml`. Its values were measured with the Python standard library, not with the Parser.
 
 **Acceptance checks on `phishing_alternative.eml`** (values from contract §5.2):
 1. **Parts:** IDs `["1", "1.1", "1.2"]`; parents `[null, "1", "1"]`; roles `container`, `body`, `body`. The preamble is the exact sentence; the epilogue is `""`.
@@ -257,8 +257,8 @@ When documentation quotes `notes.txt`, the injected passage is written as `[pass
 
 **Build**
 - **Limits and coverage:** all limits in §5; the `coverage` semantics; the structural-defect classification.
-- **Fixtures:** `tests/fixtures/build_synthetic.py`, which generates the controlled fixtures deterministically from the dataset files or from templates.
-- **Dataset tooling:** the opt-in dataset smoke test, and `tools/measure_dataset.py` to reproduce E2.
+- **Fixtures:** `tests/parser/fixtures/build_synthetic.py`, which generates the controlled fixtures deterministically from the dataset files or from templates.
+- **Dataset tooling:** the opt-in dataset smoke test, and `scripts/measure_dataset.py` to reproduce E2.
 
 **Acceptance checks**
 1. **HTML decode failure (contract §5.4).** The fixture is `phishing_alternative.eml` with part 1.2 rewritten as base64 with an invalid length. Expected:
@@ -307,11 +307,11 @@ Decoding never grows data: base64 and quoted-printable output is smaller than th
 
 ## 6. Code layout and module responsibilities
 
-Paths are relative to `nodes/parserNode/`. This is the target layout: a file marked with an increment does not exist yet if that increment is not done. What exists today is in [nodes/parserNode/README.md](../../nodes/parserNode/README.md).
+This is the target layout: a file marked with an increment does not exist yet if that increment is not done. What exists today is in [src/decoyai/parser/README.md](../../src/decoyai/parser/README.md).
 
 ```
 pyproject.toml                       # Inc 1: package "decoyai"; Python >= 3.12; pydantic >=2.13,<3 (tested 2.13.4); beautifulsoup4 4.x (Inc 2); dev: pytest, jsonschema
-src/decoyai/email_parser/
+src/decoyai/parser/
   __init__.py        # public API: parse, Limits, ParseResult
   api.py             # parse(): runs S1–S8 in order; the top-level guard turns library failures into status "failed"
   limits.py          # Limits (frozen dataclass) with the provisional defaults from §5
@@ -325,18 +325,18 @@ src/decoyai/email_parser/
   text_links.py      # S7 (Inc 2): plain-text link rule
   assemble.py        # S8: body variants, attachments, link order, coverage, overall status
   charsets.py        # E6 allowlist, aliases, resolve(), strict and last-resort decoders (added in Inc 1; used by S3 and S6)
-schema/parse_result.v1.schema.json   # exported JSON Schema; a test keeps it equal to the model
-tools/fetch_fixtures.py              # downloads dataset files into the git-ignored fixture directory; checks SHA-256 against metadata.csv
-tools/export_schema.py               # rewrites schema/parse_result.v1.schema.json
-tests/
-  fixtures/dataset/  # GIT-IGNORED. Raw dataset files and metadata.csv, fetched by tools/fetch_fixtures.py (or DECOYAI_DATASET_DIR)
+docs/parser/parse_result.v1.schema.json   # exported JSON Schema; a test keeps it equal to the model
+scripts/fetch_fixtures.py            # downloads dataset files into the git-ignored data/dataset/; checks SHA-256 against metadata.csv
+scripts/export_schema.py             # rewrites docs/parser/parse_result.v1.schema.json
+data/dataset/        # GIT-IGNORED. Raw dataset files and metadata.csv, fetched by scripts/fetch_fixtures.py (or DECOYAI_DATASET_DIR)
+tests/parser/
   fixtures/*.eml     # synthetic emails, committed
   expected/          # expected results with the values of these documents (not generated)
   support.py         # synthetic-message builder, raw-byte oracles, dataset loader (SHA-256 check, else skip), invariant checks
   fixtures/build_synthetic.py        # Inc 4
   golden/            # expected JSON per fixture, reviewed against the values in these documents
   test_*.py          # one file per module, plus test_acceptance_inc{1..4}.py and the opt-in test_dataset_smoke.py
-tools/measure_dataset.py             # Inc 4: reproduces E2
+scripts/measure_dataset.py           # Inc 4: reproduces E2
 ```
 
 **Design choices**
@@ -364,10 +364,10 @@ assemble.result(source, headers, message, parts, texts, links, coverage, log) ->
 - **Dataset smoke test:** opt-in, checks the invariants in Increment 4, check 4.
 
 **Fixtures and privacy:** the dataset README says the data contains personal data and must stay private. The dataset is nevertheless public on Hugging Face. The team decided on 2026-12-25 to leave it so for now, and to review its license and privacy later (see [decisions.md](../decisions.md#open-decisions)). This changes nothing here: real emails are **never committed, and never quoted** in a document, a test or an expected result. This also applies to golden files: experiments may use the dataset locally, but every committed example is synthetic.
-- `python3 tools/fetch_fixtures.py legit_0001 [more IDs]` downloads them into the git-ignored `tests/fixtures/dataset/` and verifies each SHA-256 against `metadata.csv`;
-- `tests/test_private_sample.py` checks the hash again before running. Without the file it is skipped and reported as pending. The acceptance tests use a synthetic email and always run;
+- `python scripts/fetch_fixtures.py legit_0001 [more IDs]` downloads them into the git-ignored `data/dataset/` and verifies each SHA-256 against `metadata.csv`;
+- `tests/parser/test_private_sample.py` checks the hash again before running. Without the file it is skipped and reported as pending. The acceptance tests use a synthetic email and always run;
 - only synthetic messages and their expected values are committed, with fictional people and reserved example domains;
-- `tools/fetch_fixtures.py` is the only code of the Parser that uses the network. The parser and the tests never do.
+- the Parser and its tests never use the network. Only `scripts/fetch_fixtures.py` does.
 
 ---
 

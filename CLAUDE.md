@@ -63,7 +63,7 @@ Never discard, overwrite or stash existing local work without asking. Ask before
 
 - Real emails or any private email data. The repository is public.
 - `.env` files, API keys or other secrets.
-- `.venv`, `data/*.db`, caches or temporary files.
+- `.venv`, anything in `data/` except its README, caches or temporary files.
 
 ## Language
 
@@ -72,8 +72,9 @@ English everywhere: code, comments, docstrings, documents, logs, templates, prom
 ## Code
 
 - Python 3.12 or newer. Pydantic for shared contracts. `pytest` for tests.
-- Every change comes with tests, and the tests of all three components keep passing. Commands are in [README.md](README.md).
-- Keep the Parser and the Filter independent, and preserve their behavior. Change them only when the active plan says so.
+- Every change comes with tests, and the complete test suite keeps passing. Commands are in [README.md](README.md).
+- Follow the import rules in [src/decoyai/README.md](src/decoyai/README.md#import-rules): the Parser, the Filter and the contracts use no other part, and agents use only the contracts. A test checks them.
+- Preserve the behavior of the Parser and the Filter. Change them only when the active plan says so.
 - Prefer the simplest design that fits. No abstractions or folders for future needs.
 
 ## Security

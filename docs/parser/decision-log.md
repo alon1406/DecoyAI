@@ -175,4 +175,4 @@ All were run read-only on 2026-12-02 with Python 3.12.3 (`email`, `policy.defaul
 | E7 | Timing at the limits | Before Inc 4 | Parse time for worst-case fixtures at `max_input_bytes` (many parts, many headers, deep nesting at `max_mime_depth`, many links) on the project machine. It decides whether D37 is needed |
 | E8 | Classify the library's structural defects | Before Inc 4 | Fixtures for missing start and close boundaries, missing header/body separator, and multipart invariant violations; record which ones lose content |
 
-The original measurement scripts lived in a session scratchpad and are gone. They will be re-created as `tools/measure_dataset.py` in Increment 4, so the numbers can be reproduced.
+The original measurement scripts lived in a session scratchpad and are gone. They will be re-created as `scripts/measure_dataset.py` in Increment 4, so the numbers can be reproduced.

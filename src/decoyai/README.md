@@ -1,36 +1,60 @@
-# decoyai-pipeline
+# The package `decoyai`
 
-The LangGraph pipeline that connects the Parser, the Filter and the agents. The agents are placeholders today.
+Where everything is, which part may use which, and how to add an agent.
 Install, test and run commands are in the [project README](../../README.md). The design is in [architecture.md](../../docs/pipeline/architecture.md).
 
-## Layout
+## Parts
 
-| Folder or file | Responsibility |
+| Folder or file | Responsibility | Not here |
+|---|---|---|
+| `main.py` | The `decoyai-pipeline` command. Puts the parts together | |
+| [`parser/`](parser/README.md) | Raw email in, `ParseResult` out | Any judgement about the email |
+| [`filter/`](filter/README.md) | The list of phishing domains: update, storage, and the check of the sender's domain | Links, body, final verdict |
+| `contracts/` | `inputs.py`: what each agent receives. `results.py`: what agents and the pipeline return | The State |
+| `agents/` | `interfaces.py`: what an agent looks like, and `Agents`. `placeholders.py`: agents that answer `not_implemented` | Graph, State, Parser, Filter |
+| `pipeline/` | The LangGraph pipeline, in the next table | Detection |
+
+| In `pipeline/` | Responsibility |
 |---|---|
-| `main.py` | The `decoyai-pipeline` command |
-| `contracts/` | Shared data: `state.py` (the State), `inputs.py` (what each agent receives), `results.py` (what agents and the pipeline return) |
-| `adapters/` | Turn State data into the input a component expects: `filter_input.py`, `agent_inputs.py` (the only place that decides what an agent sees) |
-| `agents/` | `interfaces.py` (what an agent looks like, and `Agents`), `placeholders.py` (agents that answer `not_implemented`) |
-| `execution/` | `safe_call.py`: call an agent and always get a valid result. `runner.py`: run one email or a batch, and always get a result per email |
-| `nodes/` | LangGraph node functions: `intake.py` (Parser and Filter), `analysis.py` (both analysts), `verification.py` (L1 and L2), `orchestrator.py`, `finalize.py` (final result and explanations) |
-| `graph/` | `builder.py` builds the graph; `routing.py` names the next node |
-| `tests/unit/` | One module at a time |
-| `tests/integration/` | The whole graph, the command from download to output, and privacy |
-| `tests/data/` | Synthetic sample emails. Never add real ones |
+| `graph.py` | Builds the graph: nodes and edges. The only file that imports LangGraph |
+| `routing.py` | Which node comes next |
+| `state.py` | The State that the nodes share |
+| `runner.py` | `run_email` and `run_batch`: always a result for each email. How many run at the same time |
+| `safe_call.py` | Calls one agent and always returns a valid result |
+| `nodes/` | The functions of the graph. Each reads the State, calls one part and returns an update: `intake.py` (Parser and Filter), `analysis.py` (both analysts), `verification.py` (L1 and L2), `orchestrator.py`, `finalize.py` (final result and explanations) |
+| `adapters/` | Turn the State into the input of a part: `filter_input.py`, and `agent_inputs.py`, the only place that decides what an agent sees |
 
-All code is under `src/decoyai_pipeline/`.
+**The Parser and the Filter are not in `pipeline/`.** `pipeline/nodes/intake.py` only calls them.
+
+The tests in [`tests/`](../../tests) have the same folders. `tests/integration/` tests the whole graph, the command and privacy.
+
+## Import rules
+
+```
+main ──► pipeline ──► agents ──► contracts
+             ├──────────────────► contracts
+             ├──► parser
+             └──► filter
+```
+
+- `parser`, `filter` and `contracts` import no other part. `agents` imports only `contracts`. `main` may import every part.
+- Inside `pipeline/`: `graph` → `nodes`, `routing`, `state`; `nodes` → `adapters`, `safe_call`, `state`; `runner` → `safe_call`, `state`; `adapters` and `routing` → `state`.
+- One file for each outside service: only `pipeline/graph.py` imports LangGraph, only `filter/db.py` imports `sqlite3`, and only `filter/update.py` uses the network.
+- Inside the Filter, the matching rules (`filter.py`, `domains.py`, `lists.py`) do not know how the list is stored.
+- Use full imports, such as `from decoyai.pipeline.graph import build_graph`. Only the Parser uses relative ones.
+
+`tests/test_import_rules.py` checks all of this.
 
 ## Run emails from code
 
 ```python
 import asyncio
 
-from phishfilter.startup import start_filter
-
-from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
-from decoyai_pipeline.contracts.results import to_user_output
-from decoyai_pipeline.execution.runner import run_batch
-from decoyai_pipeline.graph.builder import build_graph
+from decoyai.agents.placeholders import PLACEHOLDERS
+from decoyai.contracts.results import to_user_output
+from decoyai.filter.startup import start_filter
+from decoyai.pipeline.graph import build_graph
+from decoyai.pipeline.runner import run_batch
 
 the_filter, report = start_filter()            # once per program
 graph = build_graph(the_filter, PLACEHOLDERS)  # once per program
@@ -44,34 +68,21 @@ for run in runs:
 
 > **Warning.** Never call the compiled graph directly (`graph.ainvoke(...)`) with a real email. If LangSmith tracing is switched on in the environment, LangGraph sends the complete raw email to an outside service. Only `run_email` switches this off (for the whole process, from the first email on), and `run_batch` and the command use it. A direct call also loses the emergency result. Details: [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).
 
-## Import rules
+## Add a real agent
 
-```
-main      -> graph, execution, agents, contracts
-graph     -> nodes, agents, contracts
-nodes     -> adapters, execution, agents, contracts
-agents    -> contracts
-execution -> contracts
-adapters  -> contracts
-contracts -> public types of the Parser and the Filter
-```
+An agent is an async function, or an async method, that takes its input contract and returns its result contract.
 
-- Imports go only in the direction shown, so there are no cycles.
-- Only `graph/` imports LangGraph.
-- `tests/unit/test_import_rules.py` checks these rules, except for `main`.
-- Use full imports, such as `from decoyai_pipeline.graph.builder import build_graph`.
-
-## Replace a placeholder with a real agent
-
-An agent is an async function, or an async method, that takes its input contract and returns its result contract. It imports only from `contracts/`.
+1. Write it in one file, such as `agents/linguistic.py`. It imports only from `contracts/`.
+2. Put its tests in `tests/agents/`.
+3. Use it in place of the placeholder. The graph does not change:
 
 ```python
 from dataclasses import replace
 
-from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
-from decoyai_pipeline.contracts.inputs import LinguisticInput
-from decoyai_pipeline.contracts.results import AnalysisResult
-from decoyai_pipeline.graph.builder import build_graph
+from decoyai.agents.placeholders import PLACEHOLDERS
+from decoyai.contracts.inputs import LinguisticInput
+from decoyai.contracts.results import AnalysisResult
+from decoyai.pipeline.graph import build_graph
 
 
 async def linguistic(given: LinguisticInput) -> AnalysisResult:

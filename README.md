@@ -32,14 +32,39 @@ The full design, with diagrams, is in [docs/pipeline/architecture.md](docs/pipel
 
 ## Repository
 
-| Folder or file | Content |
-|---|---|
-| [nodes/parserNode](nodes/parserNode/README.md) | The Parser, package `decoyai` |
-| [nodes/filterNode](nodes/filterNode/README.md) | The Filter, package `decoyai-filter` |
-| [nodes/pipeline](nodes/pipeline/README.md) | The graph, the agents and the command, package `decoyai-pipeline` |
-| [docs](docs/README.md) | All project documents |
-| [CLAUDE.md](CLAUDE.md) | Working and Git rules, for developers and AI assistants |
-| `requirements-dev.txt` | Installs the three packages together |
+```
+DecoyAI/
+├── src/decoyai/          the program
+│   ├── main.py           the decoyai-pipeline command
+│   ├── parser/           raw email -> structured data
+│   ├── filter/           is the sender's domain a known phishing domain?
+│   ├── contracts/        what agents receive and return, and the final result
+│   ├── agents/           the agents (placeholders today). New agents go here
+│   └── pipeline/         the graph that connects everything
+│       ├── graph.py      nodes and edges
+│       ├── routing.py    which node is next
+│       ├── state.py      the data the nodes share
+│       ├── runner.py     runs one or several emails
+│       ├── safe_call.py  runs one agent safely
+│       ├── nodes/        the functions of the graph
+│       └── adapters/     prepare the input of the Filter and of each agent
+├── tests/                the same folders, and integration/ for the whole system
+├── scripts/              tools to run by hand
+├── data/                 local data of your computer, never committed
+├── docs/                 all project documents
+├── pyproject.toml        dependencies, the command and test settings
+└── CLAUDE.md             working and Git rules, for developers and AI assistants
+```
+
+| I work on | Code | Tests |
+|---|---|---|
+| Parser | [src/decoyai/parser](src/decoyai/parser/README.md) | `tests/parser` |
+| Filter | [src/decoyai/filter](src/decoyai/filter/README.md) | `tests/filter` |
+| An agent | `src/decoyai/agents`, and its input and result in `contracts` | `tests/agents`, `tests/contracts` |
+| Graph, routing, State, what an agent sees | `src/decoyai/pipeline` | `tests/pipeline`, `tests/integration/test_graph.py` |
+| Running several emails, failures | `src/decoyai/pipeline/runner.py`, `safe_call.py` | `tests/integration/test_runner.py`, `tests/pipeline/test_safe_call.py` |
+
+The Parser, the Filter and the contracts use no other part, the agents use only the contracts, and the pipeline connects them. The details, the import rules and how to add an agent are in [src/decoyai/README.md](src/decoyai/README.md).
 
 ## Install
 
@@ -50,27 +75,30 @@ git clone https://github.com/alon1406/DecoyAI.git
 cd DecoyAI
 python3 -m venv .venv              # Windows: py -3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+pip install -e ".[dev]"
 ```
 
-Until the Pipeline Foundation milestone is merged, `main` does not have this file: run `git switch feature/pipeline-foundation` right after `cd DecoyAI`.
+Until the Pipeline Foundation milestone is merged, `main` does not have this structure: run `git switch feature/pipeline-foundation` right after `cd DecoyAI`.
 
-This installs the Parser, the Filter and the pipeline in editable mode, so code changes take effect without reinstalling. `PYTHONPATH` is not needed.
+This installs the whole project and the test tools. `-e` (editable) means that code changes take effect without reinstalling. It is required: without it, the Filter does not find the `data/` folder.
+
+**Did you use the project before 2026-12-25?** Your local data was in other folders, and the old environment does not work any more. See [data/README.md](data/README.md#if-you-used-the-project-before-2026-12-25).
 
 ## Configure
 
 Nothing has to be configured: there are no API keys and no settings file.
 
-- The first run creates the Filter's database, `nodes/filterNode/data/filter.db` (about 70 MB). It is never committed.
-- Limits are constants in the code, such as `MAX_CONCURRENT_EMAILS` in `nodes/pipeline/src/decoyai_pipeline/execution/runner.py`.
+- The first run creates the Filter's database, `data/filter.db` (about 70 MB). Everything in `data/` stays on your computer and is never committed: see [data/README.md](data/README.md).
+- Limits are constants in the code, such as `MAX_CONCURRENT_EMAILS` in `src/decoyai/pipeline/runner.py`.
 - LangSmith tracing is switched off for the whole process as soon as the first email is analyzed, whatever the environment variables say, so that emails do not leave the computer. The exact limits of this protection are in [architecture.md, section 9](docs/pipeline/architecture.md#9-security).
 
 ## Test
 
-Run in each of `nodes/parserNode`, `nodes/filterNode` and `nodes/pipeline`:
+In the repository root:
 
 ```bash
-python -m pytest -q
+python -m pytest                 # everything, under a minute
+python -m pytest tests/parser    # one part: parser, filter, contracts, agents, pipeline or integration
 ```
 
 Four Parser tests check a real email that is not in the repository, and are skipped when it is missing. All other tests use synthetic emails.
@@ -102,16 +130,16 @@ Results go to standard output. Notes and errors, such as a file that could not b
 | 2 | No file was given |
 | 130 | Stopped with Ctrl+C |
 
-There are synthetic sample emails in `nodes/pipeline/tests/data/`.
+There are synthetic sample emails in `tests/integration/data/`.
 
-**From code,** use `run_email` or `run_batch`; there is an example in [nodes/pipeline/README.md](nodes/pipeline/README.md#run-emails-from-code). These two and the command are the only supported ways to process an email. Never call the compiled graph directly with a real email: if tracing is switched on in the environment, LangGraph would send the complete email to an outside service.
+**From code,** use `run_email` or `run_batch`; there is an example in [src/decoyai/README.md](src/decoyai/README.md#run-emails-from-code). These two and the command are the only supported ways to process an email. Never call the compiled graph directly with a real email: if tracing is switched on in the environment, LangGraph would send the complete email to an outside service.
 
 The first run downloads the phishing-domain list (about 11 MB), and later runs refresh it at most once every 12 hours. If the download fails, the Filter keeps using the last valid list. If there is no usable list, a note says that sender domains are not checked, and the emails are still analyzed. This is different from a Filter that cannot start (exit code 1): what to do then is in [limitations.md](docs/limitations.md#filter).
 
-To check the real download separately, in a temporary database, run this in `nodes/filterNode`:
+To check the real download separately, in a temporary database:
 
 ```bash
-python -m offline.check_live_source
+python scripts/check_live_source.py
 ```
 
 If every email ends with "an unexpected technical problem", check that the obsolete environment variables `LANGCHAIN_TRACING` and `LANGCHAIN_HANDLER` are not set.
@@ -132,7 +160,7 @@ To be done by the team on a real Windows computer before the merge. Use PowerShe
    py -3.12 -m venv .venv
    .venv\Scripts\Activate.ps1
    python --version
-   pip install -r requirements-dev.txt
+   pip install -e ".[dev]"
    pip check
    ```
 
@@ -141,9 +169,7 @@ To be done by the team on a real Windows computer before the merge. Use PowerShe
 2. Run the tests:
 
    ```powershell
-   cd nodes\parserNode;  python -m pytest -q; cd ..\..
-   cd nodes\filterNode;  python -m pytest -q; cd ..\..
-   cd nodes\pipeline;    python -m pytest -q; cd ..\..
+   python -m pytest -q
    ```
 
    Expected: no failures. Some tests are skipped: Parser tests that need a real email, and tests that Windows does not allow.
@@ -151,10 +177,10 @@ To be done by the team on a real Windows computer before the merge. Use PowerShe
 3. Run the samples:
 
    ```powershell
-   cd nodes\pipeline\tests\data
+   cd tests\integration\data
    decoyai-pipeline blacklisted_phishing.eml legit_google.eml no_from.eml; $LASTEXITCODE
    decoyai-pipeline legit_google.eml missing.eml; $LASTEXITCODE
-   cd ..\..\..\..
+   cd ..\..\..
    ```
 
    Expected from the first command: three times `pending`, then 0, and **no line that starts with `note:`**. A note means that the list was not downloaded. The domain in `blacklisted_phishing.eml` is made up, so it is only on the list of the tests. Expected from the second: one `pending`, one error about `missing.eml`, then 1.
@@ -162,16 +188,14 @@ To be done by the team on a real Windows computer before the merge. Use PowerShe
 4. Check that the Filter really has a usable list. Step 3 cannot show it, because `pending` is also the result without a list:
 
    ```powershell
-   cd nodes\filterNode
-   python -m offline.try_filter --count 5; $LASTEXITCODE
-   cd ..\..
+   python scripts\try_filter.py --count 5; $LASTEXITCODE
    ```
 
    Expected: a table with `phishing` for the listed domains, a last line with `0 different from expected`, then 0. `The list is empty` means that the download failed.
 
-5. Check Ctrl+C. Run `decoyai-pipeline nodes\pipeline\tests\data\legit_google.eml` and press Ctrl+C at once.
+5. Check Ctrl+C. Run `decoyai-pipeline tests\integration\data\legit_google.eml` and press Ctrl+C at once.
 
-   Expected: `stopped`, no traceback, and `$LASTEXITCODE` is 130. In the first second, while Python itself is still loading, a traceback is possible. Then try again a little later. To get more time, first delete `nodes\filterNode\data\filter.db`, so that the list is downloaded again.
+   Expected: `stopped`, no traceback, and `$LASTEXITCODE` is 130. In the first second, while Python itself is still loading, a traceback is possible. Then try again a little later. To get more time, in this new copy, first delete `data\filter.db`, so that the list is downloaded again.
 
 6. Repeat with Python 3.14 in a second environment. Run `deactivate`, then the steps above with these two lines in place of the first two:
 
@@ -182,4 +206,4 @@ To be done by the team on a real Windows computer before the merge. Use PowerShe
 
    On Linux: `python3.14 -m venv .venv314` and `source .venv314/bin/activate`. Do not commit `.venv314`.
 
-Write down the commit, the Windows version, both Python versions, and the last line of each test run.
+Write down the commit, the Windows version, both Python versions, and the last line of the test run.

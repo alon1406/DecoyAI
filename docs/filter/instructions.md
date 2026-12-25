@@ -1,6 +1,6 @@
 # Filter: Rules and Decisions
 
-The only authority for the Filter's behavior and decisions. Code layout and commands are in [nodes/filterNode/README.md](../../nodes/filterNode/README.md). How the pipeline uses the Filter is in [architecture.md](../pipeline/architecture.md).
+The only authority for the Filter's behavior and decisions. Code layout and commands are in [src/decoyai/filter/README.md](../../src/decoyai/filter/README.md). How the pipeline uses the Filter is in [architecture.md](../pipeline/architecture.md).
 
 **Status:** done. Its original stage plan is archived. "Stage" numbers in the Filter's code comments refer to that plan, not to the pipeline plan.
 
@@ -19,7 +19,7 @@ The only authority for the Filter's behavior and decisions. Code layout and comm
 
 The only source is the Phishing.Database domain list (MIT license), from the project's official GitHub repository. Upstream publishes it in the folder `phishing-domains-ACTIVE/`: numbered parts of about 10 MB (`phishing-domains-ACTIVE1.txt`, `...2.txt`) and a manifest that names them. The number of parts changes over time. A separate repository publishes one sha256 checksum for the whole list.
 
-The update runs at startup, at most once every 12 hours. There is no background scheduler. One update (`offline/update.py`):
+The update runs at startup, at most once every 12 hours. There is no background scheduler. One update (`filter/update.py`):
 
 1. Download the manifest and check it strictly. Only exact part names are accepted, repeated names count once (upstream currently names part 1 twice), and the numbers must be 1, 2, 3... with no gap, at most 10.
 2. Download the checksum and check its format. No part is requested before both small files are valid.
@@ -47,12 +47,12 @@ The list is untrusted data. It is read as text, and no URL or domain in it is ev
 - Files are downloaded to a temporary folder. The database is touched only after every check passed.
 - Every line must be a valid host name of a sane length. Other lines are dropped.
 - SQL is fixed text with `?` parameters only.
-- Only `offline/update.py` may use the network. A test checks this.
+- Only `filter/update.py` may use the network. A test checks this.
 - Output shows counts only. `try_filter` prints domains as `evil[.]com`, never as links.
 
 ### Live check
 
-`python -m offline.check_live_source` runs two real updates in a temporary database and prints counts only. It is not part of the automated tests. Result on 2026-12-23:
+`python scripts/check_live_source.py` runs two real updates in a temporary database and prints counts only. It is not part of the automated tests. Result on 2026-12-23:
 
 | Lines | All | Unique |
 |---|---|---|
@@ -85,18 +85,19 @@ The Filter's known limitations, such as the unknown age of the upstream list, ar
 | 2026-11-20 | The list comes from the project's official GitHub repository, not from `phish.co.za`, which returned 503 on the first real run |
 | 2026-11-20 | The update runs at startup, not on a background schedule. A failed update never blocks startup; the old data is used and reported as a limitation |
 | 2026-11-26 | No analyst path in the Filter. Analyst feedback, if any, goes only to the Vector DB |
-| 2026-12-09 | Sample sender-domain lists test the Filter: automatically with a small made-up list (`tests/test_sample_senders.py`), and by hand against the real list (`python -m offline.try_filter`) |
+| 2026-12-09 | Sample sender-domain lists test the Filter: automatically with a small made-up list (`tests/filter/test_sample_senders.py`), and by hand against the real list (`python scripts/try_filter.py`) |
 | 2026-12-09 | No measurement on real emails. The hit rate on real phishing emails is stated as not measured |
 | 2026-12-23 | Upstream removed the single list file on 2026-12-21 and publishes parts. The Filter downloads the manifest and the parts from the same repository and checks them against the published checksum of the whole list. `phish.co.za` stays unused: its file did not match the published checksum, and it limits requests. The list, detection rules, exclusions and database schema did not change |
 | 2026-12-23 | `Filter.available` tells callers whether there is anything to compare with. It does not depend on the age of the list or on the last update |
 | 2026-12-23 | The explanation is in English |
+| 2026-12-25 | Only `filter/db.py` knows SQLite, so the matching rules do not depend on how the list is stored. The behavior does not change. The plan for a central database is in [decisions.md](../decisions.md#2026-12-25-direction-of-the-database-foundation-milestone) |
 | 2026-12-23 | `matched_domain` may appear in the user's explanation, because it is limited to the validated entry of the list |
 
 ## Open decisions
 
 Do not assume an answer to these. Project-wide ones, such as the header `sender_domain` comes from and listed shared-hosting subdomains, are in [decisions.md](../decisions.md#open-decisions).
 
-- Whether to delete `phishfilter/urls.py` and `tests/test_urls.py`. The Filter has not used them since URL feeds were dropped. They are kept until Alon decides.
+- Whether to delete `filter/urls.py` and `tests/filter/test_urls.py`. The Filter has not used them since URL feeds were dropped. They are kept until Alon decides.
 - Whether to check for a new list while the system runs for more than 12 hours without a restart.
 - Whether to add free hosting services seen in the real list (`pages.dev`, `web.app`, `appspot.com`, `duckdns.org`) to `SHARED_HOSTING`.
 - Optional: whether very popular domains, for example from the Tranco top list, should never count as a match, to protect against mistakes in the list. No such mistake was seen in the sample tests.
