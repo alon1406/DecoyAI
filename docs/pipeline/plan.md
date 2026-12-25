@@ -17,8 +17,10 @@ This is the only active plan. What to build is defined in [architecture.md](arch
 | 5 | Async execution and command line | Done, approved 2026-12-23 |
 | 6 | End-to-end validation | Done, approved 2026-12-23 |
 | 7 | Documentation and cleanup | Done, approved 2026-12-23 |
-| 7.5 | Repository cleanup and data hygiene | Awaiting review |
-| 8 | Final review and merge preparation | Not started |
+| 7.5 | Repository cleanup and data hygiene | Done, approved 2026-12-23 |
+| 8A | Final review | Done, approved 2026-12-25 |
+| 8B | Approved fixes | In progress |
+| 8C | Final validation and PR preparation | Not started |
 
 ## Scope
 

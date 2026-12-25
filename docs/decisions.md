@@ -35,8 +35,8 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Domain in the Filter's explanation | Allowed, because it is limited to the validated domain from the list, never the sender's own text |
 | Real emails | Never committed and never quoted in a document, a test or an expected result. Every committed example is synthetic, with fictional people and reserved example domains |
 | Documents | Limitations and future work live only in [limitations.md](limitations.md) |
-| Exit code | 1 if a file could not be read or an email ended with `pipeline_error`. Verdicts never change it |
-| Limitations | Fixed text that starts with the field name. Parser messages are not copied, because some quote the email |
+| Exit code | 1 if a file could not be read, an email ended with `pipeline_error`, or the Filter could not start. Verdicts never change it |
+| Limitations | Start with the field name. Our own notes are fixed text, and Parser messages are not copied, because some quote the email. Two kinds are not fixed: a Filter note can name the sender's domain, and an agent writes its own |
 | Decision history | `operator.add` reducer; the node returns only the new decision |
 | Run identity | `email_id` is created exactly once per run and kept in emergency results |
 | Concurrency | One constant, `MAX_CONCURRENT_EMAILS`, default 3, also a parameter |
@@ -47,6 +47,16 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Language | English for code, documents, system output and working discussions |
 | Way of working | Claude Code writes the code in approved stages; the developers review and approve each stage |
 | Git | Every push needs its own explicit approval (see `CLAUDE.md`) |
+
+### 2026-12-25: Approved fixes (Stage 8B)
+
+| Topic | Decision |
+|---|---|
+| Scope of the tracing protection | `run_email` switches LangSmith tracing off for its own run and, from the first email on, for the whole process. The second part is needed because a thread started by an agent does not inherit the setting of the run. Importing the package changes nothing. What is covered and what is not is in [architecture.md, section 9](pipeline/architecture.md#9-security) |
+| Cancellation inside an agent | If the run itself is being cancelled, the cancellation is passed on. A `CancelledError` that an agent raises when nobody cancelled the run is an ordinary failure of that agent |
+| Agents that did not run | A placeholder or a skipped L1 is recorded in `limitations` of the internal result, never in `failures` |
+| Length of an explanation | At most 600 characters, in addition to three sentences and 60 words. 60 English words take about 360 characters, so 600 leaves room for long domain names and only stops text without spaces |
+| Dataset visibility | **Temporary.** The Hugging Face dataset stays public for now. This does not settle its license, redistribution rights, personal data or privacy: see [Open decisions](#open-decisions). Real emails are still never committed or quoted |
 
 ### Earlier decisions still in force
 
@@ -104,11 +114,13 @@ Do not assume an answer to these. Known limitations that need work rather than a
 
 | Topic | State |
 |---|---|
-| Source of `sender_domain` | `From` is used today. `Return-Path`, or both, is still possible |
+| Source of `sender_domain` | The first address of the first `From` header is used today. `Return-Path`, or both, is still possible. Some `From` headers hide the real sender from this rule: see [limitations.md](limitations.md#parser). To be decided with the next Parser work |
 | Numeric confidence score | The architecture has none. Whether the course requires one is to be confirmed with the supervisor |
 | Response-time target | The constraints say under 30 seconds. The archived Phase B plan says 30 seconds in 90% of cases and never over 60. Kept open for the real-agents phase (Phase C). No timeout is enforced before then |
 | Listed shared-hosting subdomains | **For Phase C, when designing the Verification agent and its URL and domain checks.** The Filter skips 24,915 upstream entries under shared hosting (such as `vercel.app` and `github.io`), and nearly all are specific subdomains. Whether to treat a listed subdomain differently from its parent domain is open. The current exclusion policy stays until a decision is approved. Counts are in [filter/instructions.md](filter/instructions.md) |
 | Shape of a link for the agents | Only the target is passed today. The Parser should extract both the target and the visible text, which helps reveal disguised links. The input changes when the Parser extracts links |
 | Email text that reaches the Orchestrator | Two ways exist: a Filter note can name the sender's domain, and a real agent may quote the email in its suspicions or findings. Review both when the prompts are designed |
 | Details of agent failures | Only the exception class name is kept. For real agents, decide on a safe way to record more without email text (Phase C) |
+| Public dataset | Review the license and redistribution rights of the source emails, the personal data in them, and whether the dataset should stay public |
+| Real emails in the Git history | Two real emails remain in older commits, also on GitHub. Accept this, or rewrite the history |
 | Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |
