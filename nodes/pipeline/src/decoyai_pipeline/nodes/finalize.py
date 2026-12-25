@@ -5,7 +5,7 @@ The cases and their order are in architecture.md, section 7.
 
 import re
 
-from phishfilter.template import decision_from_template
+from decoyai.filter.template import decision_from_template
 
 from decoyai_pipeline.adapters.agent_inputs import limitations_of
 from decoyai_pipeline.contracts.results import Failure, FinalResult, SupervisorDecision

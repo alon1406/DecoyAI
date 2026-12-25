@@ -8,8 +8,8 @@ from typing import get_args
 
 import pytest
 from decoyai.parser import parse
-from phishfilter.schemas import FilterResult
-from phishfilter.template import decision_from_template
+from decoyai.filter.schemas import FilterResult
+from decoyai.filter.template import decision_from_template
 
 from decoyai_pipeline.contracts.results import (
     AnalysisResult,

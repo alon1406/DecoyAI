@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 import requests
-from offline.update import SOURCES
-from phishfilter.startup import start_filter
+from decoyai.filter.update import SOURCES
+from decoyai.filter.startup import start_filter
 
 from decoyai_pipeline import main as cli
 
@@ -68,7 +68,7 @@ def test_ctrl_c_during_the_download_stops_and_keeps_the_stored_list(command, mon
     def pressed(url, dest, max_bytes):
         raise KeyboardInterrupt
     command(online)
-    monkeypatch.setattr("offline.update.UPDATE_EVERY", timedelta(0))  # an update is due again
+    monkeypatch.setattr("decoyai.filter.update.UPDATE_EVERY", timedelta(0))  # an update is due again
     assert command(pressed) == (130, [], "stopped\n")
     assert command(offline)[1] == ["phishing", "pending", "pending"]
 

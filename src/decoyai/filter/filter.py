@@ -8,10 +8,10 @@ import sqlite3
 
 import tldextract
 
-from phishfilter import db
-from phishfilter.domains import normalize_domain
-from phishfilter.lists import is_excluded
-from phishfilter.schemas import FilterResult, ParsedEmail
+from decoyai.filter import db
+from decoyai.filter.domains import normalize_domain
+from decoyai.filter.lists import is_excluded
+from decoyai.filter.schemas import FilterResult, ParsedEmail
 
 # Offline extractor: uses the bundled public-suffix list, never the network.
 _extract = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)

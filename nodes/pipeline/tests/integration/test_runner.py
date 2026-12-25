@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import langsmith
 import pytest
 from langsmith import utils as langsmith_utils
-from phishfilter.filter import Filter
+from decoyai.filter.filter import Filter
 
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
 from decoyai_pipeline.contracts import state as state_module

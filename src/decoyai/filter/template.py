@@ -4,7 +4,7 @@ Fixed English text, no LLM. At most 3 sentences and 60 words.
 """
 from dataclasses import dataclass
 
-from phishfilter.schemas import FilterResult
+from decoyai.filter.schemas import FilterResult
 
 # Readable names of the list sources, shown to the user.
 SOURCE_NAMES = {

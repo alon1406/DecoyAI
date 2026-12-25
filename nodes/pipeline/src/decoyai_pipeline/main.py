@@ -16,7 +16,7 @@ import json
 import sys
 
 from decoyai.parser import Limits
-from phishfilter.startup import start_filter
+from decoyai.filter.startup import start_filter
 
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
 from decoyai_pipeline.contracts.results import to_user_output

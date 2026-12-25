@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from phishfilter.filter import Filter
+from decoyai.filter.filter import Filter
 
 from decoyai_pipeline.agents.interfaces import Agents
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS

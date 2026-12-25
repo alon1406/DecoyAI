@@ -1,6 +1,6 @@
 import pytest
 
-from phishfilter.domains import normalize_domain
+from decoyai.filter.domains import normalize_domain
 
 
 def test_lowercase_and_strip_spaces():

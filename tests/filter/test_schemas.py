@@ -1,4 +1,4 @@
-from phishfilter.schemas import ParsedEmail, FilterResult
+from decoyai.filter.schemas import ParsedEmail, FilterResult
 
 
 def test_parsed_email_can_be_created_by_hand():

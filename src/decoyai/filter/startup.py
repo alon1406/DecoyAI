@@ -5,9 +5,9 @@ First update the phishing-domain list if the last update is older than
 """
 from pathlib import Path
 
-from offline.update import DEFAULT_DB, UpdateReport, download, run_update
-from phishfilter import db
-from phishfilter.filter import Filter
+from decoyai.filter.update import DEFAULT_DB, UpdateReport, download, run_update
+from decoyai.filter import db
+from decoyai.filter.filter import Filter
 
 
 def start_filter(db_path: str | Path = DEFAULT_DB,

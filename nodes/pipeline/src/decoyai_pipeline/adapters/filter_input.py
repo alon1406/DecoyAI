@@ -5,7 +5,7 @@ No normalizing here: the Filter runs normalize_domain itself.
 """
 
 from decoyai.parser import ParseResult
-from phishfilter.schemas import ParsedEmail
+from decoyai.filter.schemas import ParsedEmail
 
 
 def sender_domain_of(result: ParseResult) -> str:

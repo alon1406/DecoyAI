@@ -1,6 +1,6 @@
 import pytest
 
-from phishfilter.urls import normalize_url, host_of, registered_domain
+from decoyai.filter.urls import normalize_url, host_of, registered_domain
 
 
 # ---- the same link written in different ways must give the same value ----

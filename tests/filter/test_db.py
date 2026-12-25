@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from phishfilter import db
-from phishfilter.db import connect, insert, delete_expired, load_active
+from decoyai.filter import db
+from decoyai.filter.db import connect, insert, delete_expired, load_active
 
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
 

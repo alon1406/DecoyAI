@@ -5,7 +5,7 @@ It runs two real updates in a temporary database, so data/filter.db is never
 touched. It prints counts only, never a listed domain, and it never contacts a
 listed domain: the only requests are those of the update job itself.
 
-Usage (from nodes/filterNode):  python -m offline.check_live_source
+Usage:  python scripts/check_live_source.py
 """
 import hashlib
 import tempfile
@@ -13,12 +13,12 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from offline import update
-from phishfilter import db
-from phishfilter.domains import normalize_domain
-from phishfilter.filter import Filter
-from phishfilter.lists import is_excluded
-from phishfilter.schemas import ParsedEmail
+from decoyai.filter import update
+from decoyai.filter import db
+from decoyai.filter.domains import normalize_domain
+from decoyai.filter.filter import Filter
+from decoyai.filter.lists import is_excluded
+from decoyai.filter.schemas import ParsedEmail
 
 CONTROL_DOMAIN = "google.com"   # known legitimate; only looked up in the local list
 CATEGORIES = ("empty line", "comment", "too long", "invalid domain", "excluded domain",

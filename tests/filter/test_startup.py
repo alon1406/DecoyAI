@@ -4,10 +4,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 
-from phishfilter import db
-from phishfilter.schemas import ParsedEmail
-from phishfilter.startup import start_filter
-from tests.test_update import GOOD_FEED, FakeFetch
+from decoyai.filter import db
+from decoyai.filter.schemas import ParsedEmail
+from decoyai.filter.startup import start_filter
+from tests.filter.test_update import GOOD_FEED, FakeFetch
 
 FAILED_NOTE = "the list update failed at startup"
 

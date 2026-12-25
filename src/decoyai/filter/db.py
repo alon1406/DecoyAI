@@ -8,16 +8,16 @@ Security rules (feed data is untrusted):
 - Domain and source are validated before they reach the database.
 - executescript() runs only our own schema file from the repo, never outside text.
 - store_update() writes a whole update in one transaction: all of it, or nothing.
-tests/test_db.py checks these rules, including by reading this file's source.
+tests/filter/test_db.py checks these rules, including by reading this file's source.
 """
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from phishfilter.domains import normalize_domain
+from decoyai.filter.domains import normalize_domain
 
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "data" / "schema.sql"
+SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 
 # A source name: lowercase letters, digits and underscore only (e.g. "phishing_database").
 _SOURCE = re.compile(r"^[a-z0-9_]{1,40}$")

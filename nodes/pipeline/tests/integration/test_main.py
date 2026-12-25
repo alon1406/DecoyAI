@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 from decoyai.parser import Limits
-from offline.update import UpdateReport
-from phishfilter.filter import Filter
+from decoyai.filter.update import UpdateReport
+from decoyai.filter.filter import Filter
 
 from decoyai_pipeline import main as cli
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
@@ -205,8 +205,8 @@ def test_filter_that_cannot_start_stops_the_command_without_a_traceback(run):
 INTERRUPTED = f"""
 import signal, sys, time
 from dataclasses import replace
-from offline.update import UpdateReport
-from phishfilter.filter import Filter
+from decoyai.filter.update import UpdateReport
+from decoyai.filter.filter import Filter
 from decoyai_pipeline import main as cli
 
 step = sys.argv.pop(1)

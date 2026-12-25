@@ -9,7 +9,7 @@ import time
 from typing import Annotated, TypedDict
 
 from decoyai.parser import ParseResult
-from phishfilter.schemas import FilterResult
+from decoyai.filter.schemas import FilterResult
 
 from decoyai_pipeline.contracts.results import (
     AnalysisResult,

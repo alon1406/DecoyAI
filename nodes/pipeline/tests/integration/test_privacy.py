@@ -31,8 +31,8 @@ import langsmith
 from langchain_core.runnables import RunnableLambda
 from langchain_core.tracers.langchain import wait_for_all_tracers
 from langsmith.utils import tracing_is_enabled
-from offline.update import UpdateReport
-from phishfilter.filter import Filter
+from decoyai.filter.update import UpdateReport
+from decoyai.filter.filter import Filter
 from decoyai_pipeline import main as cli
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
 from decoyai_pipeline.contracts.state import initial_state

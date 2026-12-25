@@ -1,2 +1,0 @@
-# The update tests compare these files byte by byte, so Git must never change their line endings.
-*.txt -text

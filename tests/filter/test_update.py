@@ -13,10 +13,10 @@ from urllib.parse import urlparse
 import pytest
 import requests
 
-from offline import update
-from offline.update import FeedError, download, parse_feed, read_part_count, run_update
-from phishfilter import db
-from phishfilter.lists import is_excluded
+from decoyai.filter import update
+from decoyai.filter.update import FeedError, download, parse_feed, read_part_count, run_update
+from decoyai.filter import db
+from decoyai.filter.lists import is_excluded
 
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
 SOURCE = update.SOURCES[0]
@@ -513,12 +513,14 @@ def test_sources_are_https_only():
 
 def test_only_the_update_job_can_use_the_network():
     """Code-reading guard: no Filter module may import a network library, and in
-    offline/update.py requests.get is called in exactly one place (download)."""
-    root = Path(__file__).resolve().parent.parent
+    filter/update.py requests.get is called in exactly one place (download)."""
+    root = Path(__file__).resolve().parents[2]
+    package = Path(update.__file__).parent
     network = {"requests", "urllib.request", "http.client", "socket", "urllib3",
                "httpx", "aiohttp", "ftplib", "smtplib"}
-    update_file = root / "offline" / "update.py"
-    for path in list((root / "phishfilter").glob("*.py")) + list((root / "offline").glob("*.py")):
+    update_file = package / "update.py"
+    checks_by_hand = [root / "scripts" / name for name in ("try_filter.py", "check_live_source.py")]
+    for path in [*package.glob("*.py"), *checks_by_hand]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         imported = set()
         for node in ast.walk(tree):

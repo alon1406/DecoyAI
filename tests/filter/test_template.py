@@ -3,9 +3,9 @@ import re
 
 import pytest
 
-from phishfilter.filter import Filter
-from phishfilter.schemas import FilterResult, ParsedEmail
-from phishfilter.template import decision_from_template
+from decoyai.filter.filter import Filter
+from decoyai.filter.schemas import FilterResult, ParsedEmail
+from decoyai.filter.template import decision_from_template
 
 
 def phishing_result(domain="evil-bank.example", sources=("phishing_database",)):

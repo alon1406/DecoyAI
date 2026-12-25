@@ -4,7 +4,7 @@ import json
 
 import pytest
 from decoyai.parser import ParseResult, parse
-from phishfilter.filter import Filter
+from decoyai.filter.filter import Filter
 from pydantic import ValidationError
 
 from decoyai_pipeline.adapters import agent_inputs as adapter

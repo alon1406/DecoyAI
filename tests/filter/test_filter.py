@@ -3,9 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from phishfilter import db
-from phishfilter.filter import Filter
-from phishfilter.schemas import ParsedEmail
+from decoyai.filter import db
+from decoyai.filter.filter import Filter
+from decoyai.filter.schemas import ParsedEmail
 
 LAST_UPDATE = "2026-11-20T10:00:00Z"
 

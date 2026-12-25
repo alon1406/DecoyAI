@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 from decoyai.parser import parse
-from phishfilter.filter import Filter
+from decoyai.filter.filter import Filter
 
 from decoyai_pipeline.adapters.filter_input import to_filter_input
 from decoyai_pipeline.contracts.state import State

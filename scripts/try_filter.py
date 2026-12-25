@@ -1,19 +1,19 @@
 """Manual run: sample domains against the real list (Stage 6).
 
 Not a pytest test, because the real list changes every day.
-Usage:  python -m offline.try_filter  [--count 20] [--seed 1]
+Usage:  python scripts/try_filter.py  [--count 20] [--seed 1]
 """
 import argparse
 import random
 import time
 from pathlib import Path
 
-from offline.update import DEFAULT_DB
-from phishfilter import db
-from phishfilter.filter import Filter
-from phishfilter.schemas import ParsedEmail
+from decoyai.filter.update import DEFAULT_DB
+from decoyai.filter import db
+from decoyai.filter.filter import Filter
+from decoyai.filter.schemas import ParsedEmail
 
-LEGIT_FILE = Path(__file__).resolve().parent.parent / "tests" / "data" / "legit_domains.txt"
+LEGIT_FILE = Path(__file__).resolve().parent.parent / "tests" / "filter" / "data" / "legit_domains.txt"
 
 
 def defang(domain: str) -> str:
@@ -41,7 +41,7 @@ def main(argv=None) -> int:
         conn.close()
     listed = sorted({domain for domain, _ in rows})
     if not listed:
-        print("The list is empty. Run first: python -m offline.update")
+        print("The list is empty. Run first: python -m decoyai.filter.update")
         return 1
 
     picked = random.Random(args.seed).sample(listed, min(args.count, len(listed)))

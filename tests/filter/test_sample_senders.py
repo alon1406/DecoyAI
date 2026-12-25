@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from phishfilter.domains import normalize_domain
-from phishfilter.filter import Filter
-from phishfilter.schemas import ParsedEmail
-from phishfilter.template import decision_from_template
+from decoyai.filter.domains import normalize_domain
+from decoyai.filter.filter import Filter
+from decoyai.filter.schemas import ParsedEmail
+from decoyai.filter.template import decision_from_template
 
 DATA = Path(__file__).parent / "data"
 

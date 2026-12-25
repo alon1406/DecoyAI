@@ -19,9 +19,9 @@ Safety rules (the feed is untrusted data):
   another version. The list is then checked for sanity, and only then written to
   the database, in one transaction.
 - Feed domains are never printed or logged (only counts).
-tests/test_update.py checks these rules.
+tests/filter/test_update.py checks these rules.
 
-Manual run (from nodes/filterNode):  python -m offline.update --force
+Manual run:  python -m decoyai.filter.update --force
 """
 import argparse
 import hashlib
@@ -36,9 +36,9 @@ from urllib.parse import urljoin, urlparse
 
 import requests
 
-from phishfilter import db
-from phishfilter.domains import normalize_domain
-from phishfilter.lists import is_excluded
+from decoyai.filter import db
+from decoyai.filter.domains import normalize_domain
+from decoyai.filter.lists import is_excluded
 
 
 @dataclass(frozen=True)
@@ -83,7 +83,7 @@ MAX_REDIRECTS = 3
 MIN_KEEP_RATIO = 0.5                     # a new list under half the last one is suspicious
 MAX_LINE_LENGTH = 300
 
-DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "filter.db"
+DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "filter.db"  # <repository>/data
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"

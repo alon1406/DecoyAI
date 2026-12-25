@@ -5,7 +5,7 @@ Agents are async, so the graph is run with ainvoke(), not invoke().
 """
 
 from langgraph.graph import END, START, StateGraph
-from phishfilter.filter import Filter
+from decoyai.filter.filter import Filter
 
 from decoyai_pipeline.agents.interfaces import Agents
 from decoyai_pipeline.contracts.state import State
