@@ -385,10 +385,72 @@ def test_missing_sender_continues_with_a_limitation():
     assert "sender: missing from the email" in state["final"].limitations
 
 
-def test_limitations_of_the_agents_reach_the_final_result():
-    limited = AnalysisResult(agent="attacker", status="ok", limitations=["No links to check."])
-    _, state = run(Script(decided("legitimate"), attacker=limited).agents)
-    assert "attacker: No links to check." in state["final"].limitations
+def test_limitations_of_every_agent_reach_the_final_result():
+    _, state = run(Script(
+        ASK, decided("legitimate"),
+        linguistic=AnalysisResult(agent="linguistic", status="ok", limitations=["Short text."]),
+        attacker=AnalysisResult(agent="attacker", status="ok", limitations=["No links."]),
+        l1=VerificationResult(level="l1", status="ok", limitations=["No owner."]),
+        l2=VerificationResult(level="l2", status="ok", limitations=["Still no owner."])).agents)
+    assert state["final"].limitations[-4:] == (
+        "linguistic: Short text.", "attacker: No links.", "verification_l1: No owner.",
+        "verification_l2: Still no owner.")
+
+
+# ---------- the final result says which agents did not run ----------
+
+NOTHING = AnalysisResult(agent="linguistic", status="ok")  # it ran and found nothing
+PLACEHOLDER = "not implemented yet, so it analyzed nothing"
+
+
+def agent_notes(final) -> list[str]:
+    names = ("linguistic: ", "attacker: ", "verification_l1: ", "verification_l2: ",
+             "orchestrator: ")
+    return [note for note in final.limitations if note.startswith(names)]
+
+
+@pytest.mark.parametrize("linguistic, note, error", [
+    (NOTHING, None, None),
+    (ERROR, None, "KeyError"),
+    (AnalysisResult(agent="linguistic", status="not_implemented"), PLACEHOLDER, None),
+], ids=["ran and found nothing", "failed", "placeholder"])
+def test_a_clean_a_failed_and_a_missing_analyst_are_told_apart(linguistic, note, error):
+    _, state = run(Script(decided("legitimate"), linguistic=linguistic).agents)
+    final = state["final"]
+    assert agent_notes(final) == ([f"linguistic: {note}"] if note else [])
+    assert final.failures == (
+        (Failure(component="linguistic", error=error),) if error else ())
+    assert final.verdict == "legitimate"  # the note does not change the decision
+
+
+def test_a_skipped_verification_is_a_limitation_and_not_a_failure():
+    _, state = run(Script(linguistic=ERROR, attacker=ERROR).agents)
+    assert agent_notes(state["final"]) == [
+        "verification_l1: skipped, because both analyses failed"]
+    assert [failure.component for failure in state["final"].failures] == ["linguistic", "attacker"]
+
+
+def test_every_placeholder_is_listed_when_nothing_is_implemented():
+    _, state = run(PLACEHOLDERS)
+    assert agent_notes(state["final"]) == [
+        f"{name}: {PLACEHOLDER}"
+        for name in ("linguistic", "attacker", "verification_l1", "orchestrator")]
+    assert state["final"].failures == ()
+
+
+def test_a_real_orchestrator_with_placeholders_lists_what_did_not_run():
+    script = Script(ASK, decided("legitimate"))
+    _, state = run(replace(PLACEHOLDERS, orchestrator=script.agents.orchestrator))
+    assert agent_notes(state["final"]) == [
+        f"{name}: {PLACEHOLDER}"
+        for name in ("linguistic", "attacker", "verification_l1", "verification_l2")]
+
+
+@pytest.mark.parametrize("raw", [TOO_BIG, email_from("a@evil-login.com")],
+                         ids=["not parsed", "listed sender"])
+def test_early_paths_do_not_mention_agents(raw):
+    _, state = run(PLACEHOLDERS, raw)
+    assert agent_notes(state["final"]) == []
 
 
 def test_two_emails_in_the_same_graph_do_not_mix():

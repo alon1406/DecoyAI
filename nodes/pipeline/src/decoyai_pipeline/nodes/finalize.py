@@ -37,6 +37,12 @@ EXPLANATIONS = {
         "The analysis concluded that this email is legitimate.",
 }
 
+# Agents that were not really asked. Neither is a failure, and neither is a clean result.
+DID_NOT_RUN = {
+    "not_implemented": "not implemented yet, so it analyzed nothing",
+    "skipped": "skipped, because both analyses failed",
+}
+
 
 def finalize(state: State) -> dict:
     verdict, decided_by, reason, explanation, notes = _outcome(state)
@@ -104,8 +110,13 @@ def _agent_results(state: State) -> list[tuple[str, object]]:
 
 
 def _agent_limitations(state: State) -> list[str]:
-    return [f"{name}: {note}" for name, result in _agent_results(state)
-            for note in getattr(result, "limitations", ())]
+    """Which agents did not run, and what the others say they could not check."""
+    limitations = []
+    for name, result in _agent_results(state):
+        if result.status in DID_NOT_RUN:
+            limitations.append(f"{name}: {DID_NOT_RUN[result.status]}")
+        limitations += [f"{name}: {note}" for note in getattr(result, "limitations", ())]
+    return limitations
 
 
 def _failures(state: State) -> list[Failure]:

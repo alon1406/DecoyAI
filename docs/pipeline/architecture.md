@@ -220,7 +220,16 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 
 **User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences and 60 words. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is missing or too long, the template is used and a limitation is recorded.
 
-**Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user. `failures` lists every technical failure of the run, also those that did not stop a decision. The Parser does not raise, so its failure is named by its issue code, such as `input_too_large`.
+**Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user.
+
+| An agent that | `limitations` | `failures` |
+|---|---|---|
+| ran and found nothing | - | - |
+| failed or timed out | - | its name and the exception class name |
+| is a placeholder | "not implemented yet" | - |
+| was skipped (`verification_l1`, if both analyses failed) | "skipped" | - |
+
+If the run ends before the agents (parsing failed, or a Filter match), the `reason` says so and no agent is listed. `failures` lists every technical failure of the run, also those that did not stop a decision. The Parser does not raise, so its failure is named by its issue code, such as `input_too_large`.
 
 **Meaning of the verdicts.** The complete system uses `phishing`, `legitimate` and `suspicious`. `suspicious` is for material uncertainty that could change the decision, or for a failure that prevents one. A suspicion that was not refuted is not proof. The Orchestrator weighs the quality of evidence, without majority voting or numeric scores. `pending` is for development only.
 
