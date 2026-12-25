@@ -1,6 +1,6 @@
 # DecoyAI Pipeline Architecture
 
-**Status:** approved and implemented, with placeholder agents · **Updated:** 2026-12-23
+**Status:** approved and implemented, with placeholder agents · **Updated:** 2026-12-25
 
 This is the only authority for the graph, the State, the contracts and the pipeline's behavior. It is the English version of the architecture agreed on 2026-12-23, with the decisions made while planning the implementation. Those additions are listed in [Decisions](../decisions.md).
 
@@ -97,7 +97,7 @@ Each run has its own flat State. Lists start empty for every email. Fields of no
 | `raw` | `bytes` | Raw input for the Parser | `initial_state` | `parser` |
 | `parsed` | `ParseResult` | Full parsed email, including its limitations | `parser` | routing, `filter`, both analysts, both verifications, `finalize`. For the `orchestrator`, only notes about what could not be read |
 | `filter_result` | `FilterResult` | Existing Filter result | `filter` | routing, both verifications, `orchestrator`, `finalize` |
-| `filter_error` | `str` | Why the Filter could not check: `FilterUnavailable` if it has no active domains, or the exception class name if it failed technically. `filter_result` is then missing | `filter` | the same as `filter_result` |
+| `filter_error` | `str` | Why the Filter could not check: `FilterUnavailable` if it has no active domains, or the exception class name if it failed technically. `filter_result` is then missing, and routing continues to the analysts | `filter` | both verifications, `orchestrator`, `finalize` |
 | `linguistic_result` | `AnalysisResult` | Output of the linguistic branch | `linguistic` | both verifications, `orchestrator`, `finalize` |
 | `attacker_result` | `AnalysisResult` | Output of the attacker branch | `attacker` | both verifications, `orchestrator`, `finalize` |
 | `verification_l1` | `VerificationResult` | Result of the shared verification | `verification_l1` | routing, `orchestrator`, `verification_l2`, `finalize` |
@@ -134,7 +134,7 @@ Inputs keep these situations apart:
 | Not found, but the email is malformed or its headers were not all read | `None` | a note that says it may have been lost |
 | Not supported by the Parser yet, or failed to decode | `None` | a note naming the capability or the failure |
 
-The Parser does not extract links or HTML text yet (its Increment 2), so `links` is `None` today, not `[]`. It also does not read the parts of a multipart email, or a body in base64 or quoted-printable, so `body` is `None` for those emails, with a "not supported" note. The adapters use this data without a change once the Parser provides it.
+The Parser does not extract links or HTML text yet (its Increment 2), so `links` is `None` today, not `[]`. It also does not read the parts of a multipart email, or a body in base64 or quoted-printable, so `body` is `None` for those emails, with a "not supported" note. The adapters pass on this data without a change once the Parser provides it, with only the target of each link.
 
 No agent receives attachments, and no input has a field for them. If the email has an attachment, or is a multipart email whose parts were not read, every agent gets an `attachments` note.
 
@@ -220,7 +220,7 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 
 **User-facing output.** The user sees only `UserOutput`: the verdict and an English explanation of at most three sentences, 60 words and 600 characters. The last limit is a safety limit: 60 English words take about 360 characters, so it only stops text that the other two cannot measure, such as a long text without spaces. A stop after a common abbreviation, such as "Dr." or "e.g.", does not end a sentence. Explanations come from a fixed template per `reason` or from the Orchestrator; if the Orchestrator's text is missing or too long, the template is used and a limitation is recorded.
 
-**Internal result.** `FinalResult` also keeps who decided, the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user.
+**Internal result.** `FinalResult` also keeps who decided (`parser`, `filter`, `orchestrator` or `pipeline`), the reason, the limitations and the failures. Insufficient evidence, conflicting evidence and technical failure stay distinguishable. None of this reaches the user.
 
 | An agent that | `limitations` | `failures` |
 |---|---|---|

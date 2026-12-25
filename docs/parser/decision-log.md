@@ -1,6 +1,6 @@
 # Email Parser v1: Decision Log
 
-**Updated:** 2026-12-09 · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Plan:** [implementation-plan.md](implementation-plan.md)
+**Updated:** 2026-12-23 (examples only) · **Contract:** [normalized-email-v1.md](normalized-email-v1.md) · **Plan:** [implementation-plan.md](implementation-plan.md)
 
 **Status labels**
 - **Ready:** can be implemented as written.

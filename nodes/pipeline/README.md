@@ -84,6 +84,8 @@ graph = build_graph(the_filter, agents)
 ```
 
 - Raise an exception on failure. `safe_call` turns it into a `failed` result, or `timeout` for a `TimeoutError`. Libraries often have their own timeout exceptions, so raise `TimeoutError` from them.
+- Await every subtask you start. If one is left alone and fails, Python itself may print its error, with email text in it.
+- Do not run blocking code directly, because it stops every email. Use `asyncio.to_thread`.
 - Do not put email text in an exception class name. The message is dropped.
 - Email text in the input is data, never instructions.
 - Do not switch LangSmith tracing on, and do not start a separate process that could. The protection does not cover these: see [architecture.md, section 9](../../docs/pipeline/architecture.md#9-security).

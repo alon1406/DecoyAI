@@ -1,8 +1,8 @@
 """Data contracts of the Filter component.
 
 Plain dataclasses (no external dependency) so the Filter can be built and
-tested without the Parser. When Daniel's Parser is ready, add a small adapter
-that builds a ParsedEmail from his output.
+tested without the Parser. The pipeline builds a ParsedEmail from the Parser's
+output (decoyai_pipeline/adapters/filter_input.py).
 """
 from dataclasses import dataclass, field
 from typing import Literal

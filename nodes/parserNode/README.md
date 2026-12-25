@@ -34,5 +34,5 @@ All code is under `src/decoyai/email_parser/`.
 | Folder | Content |
 |---|---|
 | `schema/` | JSON Schema exported from the model. A test keeps them equal; `tools/export_schema.py` rewrites it |
-| `tools/fetch_fixtures.py` | Downloads private sample emails for the real-file tests, and is the only code here that uses the network |
+| `tools/fetch_fixtures.py` | Downloads real sample emails for the real-file tests, and is the only code here that uses the network |
 | `tests/` | Run with `python -m pytest -q`. The emails in `tests/fixtures/` are synthetic. `test_private_sample.py` checks a real email and is skipped without it; real emails are never committed or quoted |

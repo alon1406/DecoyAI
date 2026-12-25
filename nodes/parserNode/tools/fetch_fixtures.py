@@ -11,8 +11,8 @@ the dataset's paths (for example ``emails/legit/legit_0001.eml``).
 Each file's SHA-256 must equal the ``sha256`` column of its ``metadata.csv``
 row; a file that does not match is deleted and the script exits non-zero.
 
-This is the only code in the project that uses the network. The parser and
-the tests never do. The downloaded files are untrusted data: they are only
+This is the only code of the Parser package that uses the network. The parser
+and the tests never do. The downloaded files are untrusted data: they are only
 written to disk and hashed here, never opened as anything else. The
 destination directory is git-ignored, so raw emails are never committed.
 """

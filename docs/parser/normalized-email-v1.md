@@ -1,6 +1,6 @@
 # NormalizedEmail v1: Output Contract
 
-**Status:** v1 contract, in implementation (Increment 1 done) · **Updated:** 2026-12-09
+**Status:** v1 contract, in implementation (Increment 1 done) · **Updated:** 2026-12-23 (examples only)
 **Companion documents:**
 - [decision-log.md](decision-log.md): why each rule is what it is, and the evidence behind it.
 - [implementation-plan.md](implementation-plan.md): how it gets built. It includes the `plain_reply.eml` target output.

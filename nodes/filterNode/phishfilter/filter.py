@@ -78,7 +78,7 @@ class Filter:
         """The listed domain that equals domain or is a parent of it, else None.
 
         Walks up one label at a time and stops at the registered domain,
-        so a public suffix such as 'co.il' can never match.
+        so a listed public suffix such as 'co.il' never matches the domains under it.
         """
         stop = _registered(domain)
         candidate = domain

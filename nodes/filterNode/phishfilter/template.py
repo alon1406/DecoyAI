@@ -14,7 +14,7 @@ SOURCE_NAMES = {
 
 @dataclass
 class FinalDecision:
-    classification: str   # "Phishing" or "Legitimate"
+    classification: str   # always "Phishing": the Filter never decides "legitimate"
     explanation: str      # at most 3 sentences / 60 words
 
 

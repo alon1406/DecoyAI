@@ -9,7 +9,7 @@ The only authority for the Filter's behavior and decisions. Code layout and comm
 - Input: only `sender_domain`, the domain the email was sent from, given by the Parser. It never reads the subject, body, links or attachments, so text in an email cannot influence it.
 - It looks the domain up in a local list of known phishing domains, loaded into memory once at startup. A lookup takes milliseconds and uses no network.
 - **Exactly two outcomes:** `phishing` (stop, with a fixed English explanation and no agents) or `not_detected` (continue to the agents).
-- A match is `phishing` only if the sender domain is in the list exactly, or is a subdomain of a listed domain. The search stops at the registered domain, so a public suffix such as `co.il` never matches.
+- A match is `phishing` only if the sender domain is in the list exactly, or is a subdomain of a listed domain. The search stops at the registered domain, so a listed public suffix such as `co.il` never matches the domains under it.
 - Weak matches count as `not_detected`: only a longer subdomain is listed, shared hosting such as `github.io`, or free mail such as `gmail.com`.
 - `not_detected` never means "legitimate". No allowlist ever leads to "legitimate".
 - If no active domain is loaded, the Filter is **unavailable** (`Filter.available` is false). Callers must check this first, because `not_detected` would then only mean "could not check". The pipeline records `FilterUnavailable` and continues.
@@ -34,13 +34,15 @@ Any failure leaves the database exactly as it was, including the time of the las
 | Update succeeded | New list, Filter available |
 | Update failed, active domains in the database | Last valid list, Filter available, with a limitation |
 | Update failed, no database or every domain expired | Filter unavailable |
-| Database file damaged | Startup stops with an error. The file is never deleted automatically |
+| Database file damaged, locked for over 5 seconds, or not possible to create | The Filter does not start: `start_filter()` raises an error. The file is never deleted automatically. What to do is in [limitations.md](../limitations.md#filter) |
+
+A Filter that is **unavailable** has started and reports that it has no list, so the pipeline continues. A Filter that **did not start** does not exist, so the command stops with exit code 1.
 
 ### Safe download rules
 
 The list is untrusted data. It is read as text, and no URL or domain in it is ever opened.
 
-- HTTPS only, with certificate verification and a timeout. No redirect to another host.
+- HTTPS only, with certificate verification, and a limit of 10 seconds to connect and 60 seconds for each read. There is no limit for the whole download. No redirect to another host.
 - URLs are built only from fixed text and a part number, never from text in a downloaded file.
 - Files are downloaded to a temporary folder. The database is touched only after every check passed.
 - Every line must be a valid host name of a sane length. Other lines are dropped.
