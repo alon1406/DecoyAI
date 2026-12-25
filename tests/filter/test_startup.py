@@ -6,7 +6,7 @@ import requests
 
 from decoyai.filter import db
 from decoyai.filter.schemas import ParsedEmail
-from decoyai.filter.startup import start_filter
+from decoyai.filter.startup import load_filter, start_filter
 from tests.filter.test_update import GOOD_FEED, FakeFetch
 
 FAILED_NOTE = "the list update failed at startup"
@@ -98,3 +98,15 @@ def test_second_start_within_12_hours_does_not_download(db_path):
     assert second_fetch.requested == []
     assert not report.updated and report.error == ""
     assert check(the_filter, "evil-bank.example").decision == "phishing"
+
+
+def test_load_filter_uses_active_domains_and_last_update():
+    conn = db.connect(":memory:")
+    now = datetime.now(timezone.utc)
+    db.store_update(conn, [("phishing_database", {"evil.com"}, 30)], now)
+    db.insert(conn, "old.com", "second_source", 1, now=now - timedelta(days=5))  # already expired
+    the_filter = load_filter(conn)
+    conn.close()
+    assert check(the_filter, "evil.com").decision == "phishing"
+    assert check(the_filter, "old.com").decision == "not_detected"
+    assert any(db._fmt(now) in note for note in check(the_filter, "a.com").limitations)

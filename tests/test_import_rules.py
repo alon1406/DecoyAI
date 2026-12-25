@@ -32,6 +32,7 @@ ONLY_IN = {
     "langgraph": "pipeline/graph.py",
     "langsmith": "pipeline/runner.py",
     "requests": "filter/update.py",
+    "sqlite3": "filter/db.py",
 }
 OTHER_NETWORK = {"urllib.request", "http.client", "socket", "urllib3", "httpx", "aiohttp", "ftplib", "smtplib"}
 FILES = [path for path in sorted(ROOT.rglob("*.py"))
@@ -88,6 +89,13 @@ def test_library_is_used_in_one_file_only(library):
     users = {path.relative_to(ROOT).as_posix() for path in FILES
              if any(name.split(".")[0] == library for name in imports_of(path))}
     assert users == {ONLY_IN[library]}
+
+
+def test_the_matching_rules_do_not_know_how_the_list_is_stored():
+    storage = {f"decoyai.filter.{name}" for name in ("db", "startup", "update")}
+    for name in ("domains", "filter", "lists", "schemas", "template"):
+        names = imports_of(ROOT / "filter" / f"{name}.py")
+        assert not any(f"{used}.".startswith(f"{module}.") for used in names for module in storage), name
 
 
 def test_no_other_network_library_is_used():

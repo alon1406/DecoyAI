@@ -1,9 +1,7 @@
 import time
-from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from decoyai.filter import db
 from decoyai.filter.filter import Filter
 from decoyai.filter.schemas import ParsedEmail
 
@@ -112,20 +110,6 @@ def test_empty_list_does_not_claim_that_anything_was_checked():
     result = run_check(Filter([], LAST_UPDATE), "a.com")
     assert result.checked == []
     assert any("it is empty" in note for note in result.limitations)
-
-
-# --- Building from the database ---
-
-def test_from_db_loads_active_domains_and_last_update():
-    conn = db.connect(":memory:")
-    now = datetime.now(timezone.utc)
-    db.store_update(conn, [("phishing_database", {"evil.com"}, 30)], now)
-    db.insert(conn, "old.com", "second_source", 1, now=now - timedelta(days=5))  # already expired
-    the_filter = Filter.from_db(conn)
-    conn.close()
-    assert run_check(the_filter, "evil.com").decision == "phishing"
-    assert run_check(the_filter, "old.com").decision == "not_detected"
-    assert any(db._fmt(now) in note for note in run_check(the_filter, "a.com").limitations)
 
 
 # --- Speed ---

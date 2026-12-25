@@ -16,9 +16,9 @@ from pathlib import Path
 from decoyai.filter import update
 from decoyai.filter import db
 from decoyai.filter.domains import normalize_domain
-from decoyai.filter.filter import Filter
 from decoyai.filter.lists import is_excluded
 from decoyai.filter.schemas import ParsedEmail
+from decoyai.filter.startup import load_filter
 
 CONTROL_DOMAIN = "google.com"   # known legitimate; only looked up in the local list
 CATEGORIES = ("empty line", "comment", "too long", "invalid domain", "excluded domain",
@@ -94,7 +94,7 @@ def main() -> int:
             check("whole-list checksum matches",
                   hashlib.sha256(whole).hexdigest() == published, f"{len(whole)} bytes")
 
-            the_filter = Filter.from_db(conn)
+            the_filter = load_filter(conn)
             stored = {domain for domain, _ in db.load_active(conn)}
             listed = min(stored)
             check("Filter is available", the_filter.available)

@@ -4,11 +4,8 @@ The active phishing domains are loaded into memory once, at startup.
 Each email is then checked in milliseconds, without any network call.
 Exactly two outcomes: "phishing" or "not_detected" (never "legitimate").
 """
-import sqlite3
-
 import tldextract
 
-from decoyai.filter import db
 from decoyai.filter.domains import normalize_domain
 from decoyai.filter.lists import is_excluded
 from decoyai.filter.schemas import FilterResult, ParsedEmail
@@ -38,11 +35,6 @@ class Filter:
             self._sources.setdefault(domain, set()).add(source)
         self._last_update = last_update
         self._update_failed = update_failed
-
-    @classmethod
-    def from_db(cls, conn: sqlite3.Connection, update_failed: bool = False) -> "Filter":
-        """Build the Filter once at startup from the local database."""
-        return cls(db.load_active(conn), db.last_update(conn), update_failed)
 
     @property
     def available(self) -> bool:

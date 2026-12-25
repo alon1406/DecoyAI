@@ -11,7 +11,6 @@ from pathlib import Path
 from decoyai.filter import db
 from decoyai.filter.filter import Filter
 from decoyai.filter.schemas import ParsedEmail
-from decoyai.filter.update import DEFAULT_DB
 
 LEGIT_FILE = Path(__file__).resolve().parent.parent / "tests" / "filter" / "data" / "legit_domains.txt"
 
@@ -28,7 +27,7 @@ def read_legit(path: Path) -> list[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Check sample domains against the real list")
-    parser.add_argument("--db", default=str(DEFAULT_DB), help="path to the SQLite file")
+    parser.add_argument("--db", default=str(db.DEFAULT_DB), help="path to the SQLite file")
     parser.add_argument("--count", type=int, default=20, help="listed domains to pick")
     parser.add_argument("--seed", type=int, default=1, help="same seed, same pick")
     args = parser.parse_args(argv)

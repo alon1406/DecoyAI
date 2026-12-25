@@ -18,6 +18,11 @@ from pathlib import Path
 from decoyai.filter.domains import normalize_domain
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
+DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "filter.db"  # <repository>/data
+
+# The rest of the Filter uses these names, so that only this file knows SQLite.
+Connection = sqlite3.Connection
+Error = sqlite3.Error
 
 # A source name: lowercase letters, digits and underscore only (e.g. "phishing_database").
 _SOURCE = re.compile(r"^[a-z0-9_]{1,40}$")

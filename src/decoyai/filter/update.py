@@ -27,7 +27,6 @@ import argparse
 import hashlib
 import re
 import shutil
-import sqlite3
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -82,8 +81,6 @@ TIMEOUT = (10, 60)                       # seconds: (connect, read)
 MAX_REDIRECTS = 3
 MIN_KEEP_RATIO = 0.5                     # a new list under half the last one is suspicious
 MAX_LINE_LENGTH = 300
-
-DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "filter.db"  # <repository>/data
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -252,7 +249,7 @@ def _fetch_source(conn, source: Source, tmp: Path, fetch) -> set[str]:
     return domains
 
 
-def run_update(conn: sqlite3.Connection, now: datetime | None = None,
+def run_update(conn: db.Connection, now: datetime | None = None,
                force: bool = False, fetch=download) -> UpdateReport:
     """Download, verify, parse and store every source. Never raises for expected failures.
 
@@ -272,7 +269,7 @@ def run_update(conn: sqlite3.Connection, now: datetime | None = None,
                 domains = _fetch_source(conn, source, Path(tmp), fetch)
                 batches.append((source.name, domains, source.ttl_days))
         stored, removed = db.store_update(conn, batches, now)
-    except (FeedError, requests.RequestException, OSError, sqlite3.Error, ValueError) as exc:
+    except (FeedError, requests.RequestException, OSError, db.Error, ValueError) as exc:
         return UpdateReport(updated=False, last_update=previous,
                             error=type(exc).__name__ + ": " + str(exc))
     return UpdateReport(True, db.last_update(conn), stored, removed)
@@ -282,7 +279,7 @@ def run_update(conn: sqlite3.Connection, now: datetime | None = None,
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Update the local phishing-domain list.")
-    parser.add_argument("--db", default=str(DEFAULT_DB), help="path to the SQLite file")
+    parser.add_argument("--db", default=str(db.DEFAULT_DB), help="path to the SQLite file")
     parser.add_argument("--force", action="store_true", help="ignore the 12-hour rule")
     args = parser.parse_args(argv)
 
