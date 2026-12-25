@@ -25,7 +25,14 @@ from decoyai_pipeline.graph.builder import build_graph
 
 
 def main() -> int:
-    paths = sys.argv[1:]
+    try:
+        return _run(sys.argv[1:])
+    except KeyboardInterrupt:  # Ctrl+C, at any step: no traceback, it may quote an email
+        _note("stopped")
+        return 130
+
+
+def _run(paths: list[str]) -> int:
     if not paths:
         _note("usage: decoyai-pipeline <file.eml> [more.eml ...]")
         return 2
@@ -47,11 +54,7 @@ def main() -> int:
         _note("note: there is no usable phishing-domain list, so sender domains are not checked")
 
     graph = build_graph(the_filter, PLACEHOLDERS)  # ONCE, for all emails
-    try:
-        runs = asyncio.run(run_batch(graph, list(emails.values())))
-    except KeyboardInterrupt:  # Ctrl+C: no traceback, because it may quote an email
-        _note("stopped")
-        return 130
+    runs = asyncio.run(run_batch(graph, list(emails.values())))
 
     for number, run in zip(emails, runs, strict=True):
         print(_printable(paths[number]))

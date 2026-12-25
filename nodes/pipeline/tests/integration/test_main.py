@@ -3,6 +3,8 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -199,12 +201,61 @@ def test_filter_that_cannot_start_stops_the_command_without_a_traceback(run):
     assert err == "error: the Filter could not start (DatabaseError)\n"
 
 
-def test_ctrl_c_stops_without_a_traceback(run, monkeypatch):
-    async def interrupted(*args):
-        raise KeyboardInterrupt
-    monkeypatch.setattr(cli, "run_batch", interrupted)
-    code, results, _, err = run(LISTED)
-    assert (code, results, err) == (130, [], "stopped\n")
+# Runs the command in its own process, and presses Ctrl+C (a real signal) at one step.
+INTERRUPTED = f"""
+import signal, sys, time
+from dataclasses import replace
+from offline.update import UpdateReport
+from phishfilter.filter import Filter
+from decoyai_pipeline import main as cli
+
+step = sys.argv.pop(1)
+
+def press(at):
+    if step == at:
+        signal.raise_signal(signal.SIGINT)
+        time.sleep(0)  # the signal arrives here at the latest
+
+def at(name, function):
+    def pressed(*args, **more):
+        press(name)
+        return function(*args, **more)
+    return pressed
+
+async def linguistic(given):
+    press("analysis")
+    return await waiting(given)
+
+waiting = cli.PLACEHOLDERS.linguistic
+cli.PLACEHOLDERS = replace(cli.PLACEHOLDERS, linguistic=linguistic)
+cli._read_files = at("reading", cli._read_files)
+cli.start_filter = at("startup", lambda: (Filter([("evil.example", "{SECRET}")], None),
+                                          UpdateReport(False, None)))
+cli.build_graph = at("graph", cli.build_graph)
+cli.to_user_output = at("output", cli.to_user_output)
+sys.exit(cli.main())
+"""
+
+
+@pytest.mark.parametrize("step", ["reading", "startup", "graph", "analysis", "output"])
+def test_ctrl_c_at_any_step_stops_without_a_traceback(tmp_path, step):
+    file = tmp_path / "mail.eml"
+    file.write_text(f"From: a@x.example\n\n{SECRET}", encoding="utf-8")
+    done = subprocess.run([sys.executable, "-c", INTERRUPTED, step, file, file], timeout=60,
+                          capture_output=True, text=True, encoding="utf-8")
+    assert (done.returncode, done.stderr) == (130, "stopped\n")
+    assert SECRET not in done.stdout
+    # Nothing is shown before the output starts, and then at most a file name.
+    assert done.stdout.count("\n") == (1 if step == "output" else 0)
+
+
+def test_the_same_command_ends_normally_without_ctrl_c(tmp_path):
+    file = tmp_path / "mail.eml"
+    file.write_bytes(NO_FROM.read_bytes())
+    done = subprocess.run([sys.executable, "-c", INTERRUPTED, "never", file], timeout=60,
+                          capture_output=True, text=True, encoding="utf-8")
+    assert (done.returncode, done.stderr) == (0, "")
+    assert '"pending"' in done.stdout
 
 
 def test_explanation_cannot_imitate_output_or_control_the_terminal(run, monkeypatch):

@@ -254,7 +254,12 @@ Calling the compiled graph directly (`ainvoke`, `astream` or any other method of
 
 **Command line.** `decoyai-pipeline a.eml b.eml` prints, for each file, its name and its `UserOutput` as JSON in plain ASCII, so an explanation cannot imitate other output or control the terminal. Notes and errors go to standard error, with exception class names only. A file that cannot be read is reported there, and the other files are still analyzed. Control characters in a file name are printed as `?`.
 
-The exit code is 1 if a file could not be read or an email ended with `pipeline_error`, and then every available result is still printed. A verdict never changes the exit code, and neither does a failure that the graph handled itself, such as a failed agent or an email that could not be parsed.
+The exit code is 1 in two situations:
+
+- A file could not be read, or an email ended with `pipeline_error`. Every other result is still printed.
+- The Filter could not start, for example because its database file is damaged. Then nothing is analyzed and no result is printed. This is not the same as a Filter **without a usable list**: that one starts, a note says that sender domains are not checked, and the emails are analyzed.
+
+A verdict never changes the exit code, and neither does a failure that the graph handled itself, such as a failed agent or an email that could not be parsed. Ctrl+C at any step, from reading the files to printing the results, prints `stopped` without a traceback and gives the exit code 130.
 
 ## 9. Security
 

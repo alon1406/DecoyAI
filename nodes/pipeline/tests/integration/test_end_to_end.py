@@ -6,6 +6,7 @@ The same way with the real download is checked by hand (see the project README).
 
 import hashlib
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,15 @@ def test_without_any_list_every_email_is_still_analyzed(command):
     assert (code, verdicts) == (0, ["pending"] * 3)
     assert "was not updated (ConnectionError)" in err
     assert "sender domains are not checked" in err
+
+
+def test_ctrl_c_during_the_download_stops_and_keeps_the_stored_list(command, monkeypatch):
+    def pressed(url, dest, max_bytes):
+        raise KeyboardInterrupt
+    command(online)
+    monkeypatch.setattr("offline.update.UPDATE_EVERY", timedelta(0))  # an update is due again
+    assert command(pressed) == (130, [], "stopped\n")
+    assert command(offline)[1] == ["phishing", "pending", "pending"]
 
 
 def test_damaged_database_stops_the_command_and_is_not_deleted(command, tmp_path):
