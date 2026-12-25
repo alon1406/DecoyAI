@@ -94,6 +94,7 @@ agents = replace(PLACEHOLDERS, linguistic=linguistic)
 graph = build_graph(the_filter, agents)
 ```
 
+- A decision of the Orchestrator needs at least one completed analysis. If neither analyst completes and one of them is still a placeholder, the result is `pending`, also with a real Orchestrator.
 - Raise an exception on failure. `safe_call` turns it into a `failed` result, or `timeout` for a `TimeoutError`. Libraries often have their own timeout exceptions, so raise `TimeoutError` from them.
 - Await every subtask you start. If one is left alone and fails, Python itself may print its error, with email text in it.
 - Do not run blocking code directly, because it stops every email. Use `asyncio.to_thread`.

@@ -64,7 +64,6 @@ A subject, body, sender, reply-to address, link or attachment that the agents ca
 | **Tracing.** If the obsolete variable `LANGCHAIN_TRACING` or `LANGCHAIN_HANDLER` is set, LangChain refuses to run while tracing is off | Nothing is sent, but every email ends with `pipeline_error` until the variable is removed |
 | **Tracing.** The compiled graph has no protection of its own | Running it directly can send emails outside. See [architecture.md, section 9](pipeline/architecture.md#9-security) |
 | **The tracing protection has limits.** It does not cover an agent that switches tracing on itself, uses its own client, or starts another process | To be checked when a real agent is reviewed. See [architecture.md, section 9](pipeline/architecture.md#9-security) |
-| With a real Orchestrator and placeholder analysts, the verdict can be `legitimate` although nothing was analyzed | The internal result lists the placeholders, but the user sees only the verdict. Whether this should be `pending` waits for a decision |
 | **Tests can be traced.** Some tests call the graph directly, and nothing switches tracing off for the whole test run | On a computer where LangSmith tracing is switched on, the tests send their **made-up** emails to the service. No real email is involved. To be fixed in a separate change, before real agents |
 | An agent that calls `sys.exit` ends the whole command | No result is printed, and the exit code is the one of the agent, possibly 0 |
 | The command reads all files into memory before it starts | Up to 25 MiB for each file |
@@ -105,7 +104,6 @@ Decide and fix in the same phase, before or together with Increment 2:
 
 **3. Before real agents**
 
-- The verdict when only some agents are real: see the open decision in [decisions.md](decisions.md#open-decisions).
 - Switch tracing off for the whole test run.
 - Time limits for each agent and for the whole email, and their enforcement. An agent must also convert its library's own timeout exceptions to `TimeoutError`.
 - A safe way to record why an agent failed, without email text.

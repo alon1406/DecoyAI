@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from decoyai import main as cli
 from decoyai.agents.placeholders import PLACEHOLDERS
-from decoyai.contracts.results import SupervisorDecision
+from decoyai.contracts.results import AnalysisResult, SupervisorDecision
 from decoyai.filter.filter import Filter
 from decoyai.filter.update import UpdateReport
 from decoyai.parser import Limits
@@ -156,6 +156,11 @@ def test_unexpected_failure_shows_a_safe_result_and_no_details(run, monkeypatch)
         assert text not in out + err
 
 
+async def completed(given):
+    """One analysis that was completed. Without it, no decision of the Orchestrator counts."""
+    return AnalysisResult(agent="linguistic", status="ok")
+
+
 @pytest.mark.parametrize("decision, verdict", [
     (SupervisorDecision(status="ok", action="finish", verdict="phishing"), "phishing"),
     (SupervisorDecision(status="ok", action="finish", verdict="legitimate"), "legitimate"),
@@ -168,7 +173,8 @@ def test_a_verdict_never_changes_the_exit_code(run, monkeypatch, decision, verdi
     """Only an emergency result does. A failed agent was handled inside the graph."""
     async def orchestrator(given):
         return decision
-    monkeypatch.setattr(cli, "PLACEHOLDERS", replace(PLACEHOLDERS, orchestrator=orchestrator))
+    monkeypatch.setattr(cli, "PLACEHOLDERS", replace(
+        PLACEHOLDERS, linguistic=completed, orchestrator=orchestrator))
     code, results, _, _ = run(GOOGLE)
     assert (code, results[0][1]["verdict"]) == (0, verdict)
 
@@ -263,7 +269,8 @@ def test_explanation_cannot_imitate_output_or_control_the_terminal(run, monkeypa
     async def orchestrator(given):
         return SupervisorDecision(status="ok", action="finish", verdict="phishing",
                                   explanation=text)
-    monkeypatch.setattr(cli, "PLACEHOLDERS", replace(PLACEHOLDERS, orchestrator=orchestrator))
+    monkeypatch.setattr(cli, "PLACEHOLDERS", replace(
+        PLACEHOLDERS, linguistic=completed, orchestrator=orchestrator))
     monkeypatch.setattr("decoyai.pipeline.nodes.finalize.MAX_SENTENCES", 99)
     _, results, out, _ = run(GOOGLE)
     assert len(results) == 1 and results[0][1] == {"verdict": "phishing", "explanation": text}

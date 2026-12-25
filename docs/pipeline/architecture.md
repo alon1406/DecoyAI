@@ -200,7 +200,8 @@ There are at most two Orchestrator runs and one L2 run per email. There are no a
 | Analysis succeeded with no suspicions | Keep the success with an empty list. Do not infer a failure or legitimacy |
 | L1 or L2 failed | The Orchestrator receives the failure and the available findings. A failed L2 uses up the extra round |
 | The Orchestrator failed, asked for another L2, or returned an invalid decision | Controlled finish with `suspicious` and an internal reason |
-| Agents are not implemented yet | The normal path of the skeleton finishes with `pending`. A placeholder is not a failure |
+| Neither analyst completed its analysis, and at least one is a placeholder | The normal path continues, and the result is `pending`, whatever the Orchestrator answers. Its decisions and every failure stay in the internal result |
+| The Orchestrator is a placeholder | The result is `pending`. A placeholder is not a failure |
 | Producing the output failed, or any exception escaped the graph | The run wrapper returns a uniform emergency result for that email only |
 
 ## 7. Final result
@@ -212,6 +213,7 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 | Parsing failed | `suspicious` | `parse_failed` |
 | Filter match | `phishing` | `filter_match` |
 | Both analysts failed | `suspicious` | `analysis_unavailable` |
+| Neither analyst completed, and at least one is not implemented | `pending` | `agents_not_implemented` |
 | Orchestrator not implemented | `pending` | `agents_not_implemented` |
 | Orchestrator failed | `suspicious` | `orchestrator_failed` |
 | Orchestrator finished with a verdict | its verdict | `orchestrator_decision`, or the uncertainty type |
@@ -231,7 +233,7 @@ Only `finalize` writes `final` in the graph. It checks these cases in order:
 
 If the run ends before the agents (parsing failed, or a Filter match), the `reason` says so and no agent is listed. `failures` lists every technical failure of the run, also those that did not stop a decision. The Parser does not raise, so its failure is named by its issue code, such as `input_too_large`.
 
-**Meaning of the verdicts.** The complete system uses `phishing`, `legitimate` and `suspicious`. `suspicious` is for material uncertainty that could change the decision, or for a failure that prevents one. A suspicion that was not refuted is not proof. The Orchestrator weighs the quality of evidence, without majority voting or numeric scores. `pending` is for development only.
+**Meaning of the verdicts.** The complete system uses `phishing`, `legitimate` and `suspicious`. `suspicious` is for material uncertainty that could change the decision, or for a failure that prevents one. A suspicion that was not refuted is not proof. The Orchestrator weighs the quality of evidence, without majority voting or numeric scores. `pending` is for development only: the email was not classified, because agents that are needed do not exist yet. One completed analysis is enough for the Orchestrator's decision to count.
 
 ## 8. Running several emails
 

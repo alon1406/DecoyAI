@@ -28,6 +28,7 @@ from decoyai.contracts.results import (
 )
 from decoyai.filter.filter import Filter
 from decoyai.pipeline.graph import build_graph
+from decoyai.pipeline.nodes.finalize import EXPLANATIONS
 from decoyai.pipeline.state import initial_state
 
 DATA = Path(__file__).parent / "data"
@@ -353,10 +354,90 @@ def test_both_analysts_failed_means_no_verifier_and_no_orchestrator():
 
 def test_a_placeholder_is_not_a_failure():
     """One analyst failed and the other is a placeholder: that is not "both failed"."""
-    waiting = AnalysisResult(agent="attacker", status="not_implemented")
-    script = Script(decided("legitimate"), linguistic=ERROR, attacker=waiting)
+    script = Script(decided("legitimate"), linguistic=ERROR, attacker=waiting("attacker"))
     nodes, _ = run(script.agents)
     assert nodes == SHORT
+
+
+# ---------- no analysis, and a placeholder is part of the reason: always pending ----------
+
+def waiting(name: str) -> AnalysisResult:
+    return AnalysisResult(agent=name, status="not_implemented")
+
+
+# name: (linguistic, attacker, failures)
+NOT_ANALYZED = {
+    "both are placeholders": (waiting("linguistic"), waiting("attacker"), []),
+    "linguistic failed": (ERROR, waiting("attacker"), [("linguistic", "KeyError")]),
+    "linguistic timed out": (TimeoutError(SECRET), waiting("attacker"),
+                             [("linguistic", "TimeoutError")]),
+    "attacker failed": (waiting("linguistic"), ERROR, [("attacker", "KeyError")]),
+    "attacker timed out": (waiting("linguistic"), TimeoutError(SECRET),
+                           [("attacker", "TimeoutError")]),
+}
+NO_DECISION = SupervisorDecision(status="not_implemented", action="finish")
+# name: (answers of the Orchestrator, path, its own failure)
+ORCHESTRATORS = {
+    "phishing": ([decided("phishing")], SHORT, []),
+    "legitimate": ([decided("legitimate")], SHORT, []),
+    "suspicious": ([decided("suspicious", "insufficient_evidence")], SHORT, []),
+    "legitimate after L2": ([ASK, decided("legitimate")], LONG, []),
+    "asks for L2 twice": ([ASK, ASK_AGAIN], LONG, []),
+    "failed": ([ERROR], SHORT, [("orchestrator", "KeyError")]),
+    "failed after L2": ([ASK, ERROR], LONG, [("orchestrator", "KeyError")]),
+    "placeholder": ([NO_DECISION], SHORT, []),
+}
+
+
+@pytest.mark.parametrize("answers", ORCHESTRATORS)
+@pytest.mark.parametrize("name", NOT_ANALYZED)
+def test_an_email_that_nobody_analyzed_is_pending(name, answers):
+    """Whatever the Orchestrator says. Its answers and every failure stay visible inside."""
+    linguistic, attacker, failures = NOT_ANALYZED[name]
+    decisions, path, own_failure = ORCHESTRATORS[answers]
+    script = Script(*decisions, linguistic=linguistic, attacker=attacker)
+    nodes, state = run(script.agents)
+    final = state["final"]
+    assert nodes == path  # the rule changes the result, never the path
+    assert (final.verdict, final.reason, final.decided_by) == (
+        "pending", "agents_not_implemented", "pipeline")
+    assert to_user_output(final).model_dump() == {
+        "verdict": "pending", "explanation": EXPLANATIONS["agents_not_implemented"]}
+
+    assert [(failure.component, failure.error) for failure in final.failures] == (
+        failures + own_failure)
+    placeholders = [agent for agent, answer in [("linguistic", linguistic), ("attacker", attacker)]
+                    if isinstance(answer, AnalysisResult)]
+    notes = [note for note in agent_notes(final) if not note.startswith("orchestrator")]
+    assert notes == [f"{agent}: {PLACEHOLDER}" for agent in placeholders]
+
+    kept = state["supervisor_decisions"]
+    assert len(kept) == len(decisions)
+    assert [decision for decision in kept if decision.status != "failed"] == [
+        decision for decision in decisions if decision is not ERROR]
+
+
+@pytest.mark.parametrize("verdict, uncertainty", [
+    ("phishing", None), ("legitimate", None), ("suspicious", "conflicting_evidence")])
+@pytest.mark.parametrize("other", ["placeholder", "failed"])
+@pytest.mark.parametrize("missing", ["linguistic", "attacker"])
+def test_one_completed_analysis_is_enough_for_a_decision(missing, other, verdict, uncertainty):
+    answer = waiting(missing) if other == "placeholder" else ERROR
+    script = Script(decided(verdict, uncertainty), **{missing: answer})
+    final = run(script.agents)[1]["final"]
+    assert (final.verdict, final.reason, final.decided_by) == (
+        verdict, uncertainty or "orchestrator_decision", "orchestrator")
+
+
+@pytest.mark.parametrize("raw, verdict, reason", [
+    (TOO_BIG, "suspicious", "parse_failed"),
+    (email_from("a@evil-login.com"), "phishing", "filter_match"),
+], ids=["not parsed", "listed sender"])
+def test_early_results_do_not_depend_on_the_analysts(raw, verdict, reason):
+    script = Script(linguistic=waiting("linguistic"), attacker=waiting("attacker"))
+    final = run(script.agents, raw)[1]["final"]
+    assert script.calls == []
+    assert (final.verdict, final.reason) == (verdict, reason)
 
 
 # ---------- a partial failure does not stop the run or overrule a decision ----------
@@ -607,4 +688,5 @@ def test_any_single_placeholder_can_be_replaced(name):
     nodes, state = run(replace(PLACEHOLDERS, **{name: getattr(script.agents, name)}))
     assert nodes == SHORT
     assert script.names == ["l1" if name == "verification" else name]
-    assert state["final"].verdict == ("legitimate" if name == "orchestrator" else "pending")
+    # A decision needs an analysis, and here at most one agent of the four is real.
+    assert state["final"].verdict == "pending"

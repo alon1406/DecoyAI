@@ -69,6 +69,12 @@ The only log of project-level and pipeline decisions. Component decisions live i
 | Local data | Everything downloaded or created on a computer is in the root `data/` folder, and is never committed |
 | No code for the future | No empty folder, unused interface or database module before something needs it |
 
+### 2026-12-25: Final adjustments (Stage 8B.3)
+
+| Topic | Decision |
+|---|---|
+| Verdict with a mix of real and placeholder agents | When neither analyst completes successfully and at least one of them is `not_implemented`, the verdict is `pending`, whatever the Orchestrator answers. Without an analysis it has nothing to decide from. When both analysts fail, the result stays `suspicious`. When at least one completes, the Orchestrator's decision counts |
+
 ### 2026-12-25: Direction of the Database Foundation milestone
 
 The next milestone, on `feature/database-foundation`, after Pipeline Foundation is merged into `main`. It comes before large Parser work and real agents. **Nothing of it is implemented, and its detailed design is not decided.**
@@ -152,5 +158,4 @@ Do not assume an answer to these. Known limitations that need work rather than a
 | Real emails in the Git history | Two real emails remain in older commits, also on GitHub. Accept this, or rewrite the history |
 | Sending the sender's domain to MongoDB Atlas | Direct queries need it, and the privacy rule forbids it today. **To be decided at the start of the Database Foundation milestone, before any code** |
 | Design of the Database Foundation | Failures of the database, network delay, cost, indexes, users and passwords, where the update runs, and how a new version is published |
-| Verdict with a mix of real and placeholder agents | Today `pending` depends only on the Orchestrator. If the real Orchestrator runs before the real analysts, it could decide without any analysis. Decide before the first real agent |
 | Text for the Verification agent | It receives the suspicions, but not the subject or the body. Review whether it needs selected text to verify linguistic suspicions |

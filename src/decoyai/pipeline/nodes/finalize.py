@@ -83,6 +83,12 @@ def _outcome(state: State) -> tuple[str, str, str, str, list[str]]:
     if state["verification_l1"].status == "skipped":  # both analysts failed
         return fixed("suspicious", "pipeline", "analysis_unavailable")
 
+    # Nobody analyzed the email, and a placeholder is part of the reason. Whatever the
+    # Orchestrator decided, it had no analysis to decide from.
+    analyses = {state["linguistic_result"].status, state["attacker_result"].status}
+    if "ok" not in analyses and "not_implemented" in analyses:
+        return fixed("pending", "pipeline", "agents_not_implemented")
+
     decision = state["supervisor_decisions"][-1]
     if decision.status == "not_implemented":
         return fixed("pending", "pipeline", "agents_not_implemented")

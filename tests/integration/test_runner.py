@@ -206,8 +206,7 @@ def test_cancellation_inside_an_agent_stays_a_failure_of_that_agent(name):
     failed = runs.pop(1).final
     component = "verification_l1" if name == "verification" else name
     assert failed.failures == (Failure(component=component, error="CancelledError"),)
-    assert failed.reason == (
-        "orchestrator_failed" if name == "orchestrator" else "agents_not_implemented")
+    assert failed.reason == "agents_not_implemented"  # the others are placeholders
     assert [(run.final.reason, run.final.failures) for run in runs] == [
         ("agents_not_implemented", ())] * 2
 
