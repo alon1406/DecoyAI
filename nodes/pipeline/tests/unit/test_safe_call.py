@@ -95,7 +95,7 @@ class RateLimitError(Exception):
     (asyncio.TimeoutError(SECRET), "timeout", "TimeoutError"),
     (type("SlowModel", (TimeoutError,), {})(SECRET), "timeout", "SlowModel"),
 ], ids=lambda value: type(value).__name__ if isinstance(value, Exception) else value)
-def test_exception_becomes_a_result_for_every_kind_of_agent(error, status, name):
+def test_exception_becomes_a_result_for_every_kind_of_agent(caplog, capfd, error, status, name):
     results = [analyst(raises(error)), verify(raises(error)), verify(raises(error), L2),
                decide(raises(error))]
     assert results == [
@@ -104,7 +104,9 @@ def test_exception_becomes_a_result_for_every_kind_of_agent(error, status, name)
         VerificationResult(level="l2", status=status, error=name),
         SupervisorDecision(status=status, action="finish", error=name),
     ]
-    assert SECRET not in "".join(result.model_dump_json() for result in results)
+    out, err = capfd.readouterr()
+    shown = "".join(result.model_dump_json() for result in results) + caplog.text + out + err
+    assert SECRET not in shown
 
 
 @pytest.mark.parametrize("class_name", [SECRET, "E" * 101, "Err\u05d0r", ""])

@@ -13,6 +13,12 @@ from phishfilter.filter import Filter
 
 from decoyai_pipeline.agents.interfaces import Agents
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS
+from decoyai_pipeline.contracts.inputs import (
+    AttackerInput,
+    LinguisticInput,
+    OrchestratorInput,
+    VerificationInput,
+)
 from decoyai_pipeline.contracts.results import (
     AnalysisResult,
     Failure,
@@ -180,6 +186,78 @@ def test_path_and_result(record, name):
     assert to_user_output(final).model_dump() == {
         "verdict": verdict, "explanation": final.explanation}
     assert SECRET not in final.model_dump_json()
+
+
+@pytest.mark.parametrize("sender, path, verdict", [
+    ("a@evil-login.com", [*START, "finalize"], "phishing"),
+    ("friend@gmail.com", SHORT, "pending"),
+], ids=["listed sender", "other sender"])
+def test_partly_read_email_still_passes_through_the_filter(sender, path, verdict):
+    nodes, state = run(PLACEHOLDERS, b"Reply-To: junk\r\n" + email_from(sender))
+    assert state["parsed"].status == "partial"
+    assert (nodes, state["final"].verdict) == (path, verdict)
+    assert "filter_result" in state
+
+
+@pytest.mark.parametrize("decisions, failures", [
+    ([ERROR], ["KeyError"]),
+    ([TimeoutError()], ["TimeoutError"]),
+    ([SupervisorDecision.model_construct(status="ok", action="finish", verdict=None)],
+     ["ValidationError"]),
+    ([ASK, ERROR], ["KeyError"]),
+], ids=["raised", "timed out", "invalid decision", "raised after L2"])
+def test_orchestrator_failure_is_kept_in_the_final_result(decisions, failures):
+    final = run(Script(*decisions).agents)[1]["final"]
+    assert (final.verdict, final.reason) == ("suspicious", "orchestrator_failed")
+    assert final.failures == tuple(
+        Failure(component="orchestrator", error=error) for error in failures)
+
+
+# ---------- what each agent really receives in the graph ----------
+
+BODY, SENDER, REPLY_TO = "marker-in-the-body", "marker-sender", "marker-reply"
+MARKED = (f"From: {SENDER}@x.example\r\nReply-To: {REPLY_TO}@y.example\r\n"
+          f"Subject: marker-subject\r\nX-Other: marker-header\r\n\r\n{BODY}").encode()
+INPUTS = {
+    "linguistic": (LinguisticInput, {"subject", "body", "limitations"}),
+    "attacker": (AttackerInput, {"subject", "body", "sender", "reply_to", "links",
+                                 "limitations"}),
+    "l1": (VerificationInput, {"level", "sender_domain", "links", "linguistic_result",
+                               "attacker_result", "l1_result", "requests", "limitations"}),
+    "orchestrator": (OrchestratorInput, {"linguistic_result", "attacker_result",
+                                         "verification_l1", "verification_l2", "decisions",
+                                         "verification_round", "limitations"}),
+}
+INPUTS["l2"] = INPUTS["l1"]
+
+
+@pytest.fixture(scope="module")
+def received() -> Script:
+    """Every input of a run in which each agent was called, L2 included."""
+    script = Script(ASK, decided("legitimate"))
+    run(script.agents, MARKED)
+    return script
+
+
+@pytest.mark.parametrize("name", INPUTS)
+def test_each_agent_receives_exactly_its_approved_input(received, name):
+    contract, fields = INPUTS[name]
+    inputs = received.given_to(name)
+    assert len(inputs) == (2 if name == "orchestrator" else 1)
+    for given in inputs:
+        assert type(given) is contract
+        assert set(vars(given)) == fields  # also finds a field that skipped validation
+
+
+def test_orchestrator_never_receives_the_email(received):
+    for given in received.given_to("orchestrator"):
+        assert "marker" not in repr(vars(given))
+
+
+def test_linguistic_agent_does_not_receive_who_sent_the_email(received):
+    given = repr(vars(received.given_to("linguistic")[0]))
+    assert BODY in given
+    assert SENDER not in given and REPLY_TO not in given
 
 
 @pytest.mark.parametrize("raw", [TOO_BIG, email_from("a@evil-login.com")],

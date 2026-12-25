@@ -491,6 +491,19 @@ def test_download_raises_on_http_error(tmp_path, monkeypatch):
         download(PART_1, tmp_path / "f", 1000)
 
 
+def test_documented_limits():
+    """The other tests use the constants, so they would not notice a changed value.
+
+    The values are in docs/filter/instructions.md. Change both together.
+    """
+    assert update.UPDATE_EVERY == timedelta(hours=12)
+    assert [source.ttl_days for source in update.SOURCES] == [30]
+    assert update.MIN_KEEP_RATIO == 0.5
+    assert (update.MAX_PARTS, update.MAX_FEED_BYTES) == (10, 50 * 1024 * 1024)
+    assert max(update.MAX_MANIFEST_BYTES, update.MAX_CHECKSUM_BYTES) <= 4096
+    assert update.TIMEOUT == (10, 60)  # seconds to connect, and between two reads
+
+
 def test_sources_are_https_only():
     for source in update.SOURCES:
         assert source.manifest_url.startswith("https://")

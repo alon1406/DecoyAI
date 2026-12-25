@@ -19,6 +19,7 @@ from decoyai_pipeline.contracts.results import (
     VerificationResult,
 )
 from decoyai_pipeline.contracts.state import initial_state
+from decoyai_pipeline.execution.runner import EMERGENCY_EXPLANATION
 from decoyai_pipeline.nodes.finalize import EXPLANATIONS, MAX_CHARACTERS, finalize
 
 
@@ -95,6 +96,36 @@ def test_explanation_of_the_filter_keeps_the_limits_with_the_longest_domain():
         decision="phishing", matched_domain=longest, sources=["phishing_database"])).explanation
     assert longest in text
     assert len(text) <= MAX_CHARACTERS and len(text.split()) <= 60
+
+
+# The user sees only the verdict and this text, so they must never contradict each other.
+# These words are written out here, not taken from the code.
+
+def test_only_a_legitimate_decision_is_explained_as_legitimate():
+    assert "is legitimate" in EXPLANATIONS["legitimate"]
+    assert "is phishing" in EXPLANATIONS["phishing"]
+    for name, text in {**EXPLANATIONS, "pipeline_error": EMERGENCY_EXPLANATION}.items():
+        text = text.replace("not enough evidence to decide if this email is safe", "")
+        if name != "legitimate":
+            assert not re.search(r"legitimate|harmless|trust|safe|no problem", text)
+        if name != "phishing":
+            assert "is phishing" not in text
+
+
+@pytest.mark.parametrize("name", ["parse_failed", "analysis_unavailable", "orchestrator_failed",
+                                  "no_valid_decision", "insufficient_evidence",
+                                  "conflicting_evidence", "pipeline_error"])
+def test_explanation_of_every_uncertain_result_asks_for_caution(name):
+    text = {**EXPLANATIONS, "pipeline_error": EMERGENCY_EXPLANATION}[name]
+    assert text.endswith("with caution.")
+
+
+def test_email_that_could_not_be_parsed_is_explained_as_not_analyzed():
+    raw = b"x" * (25 * 1024 * 1024 + 1)
+    final = finalize(initial_state("run-1", raw) | {"parsed": parse(raw)})["final"]
+    assert (final.verdict, final.reason) == ("suspicious", "parse_failed")
+    assert final.explanation == (
+        "The email could not be read, so it was not analyzed. Treat it with caution.")
 
 
 def test_every_reason_has_an_explanation():

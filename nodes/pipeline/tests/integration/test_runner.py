@@ -347,6 +347,7 @@ def test_duration_covers_the_run_but_not_the_wait(monkeypatch):
     monkeypatch.setattr(state_module, "time", fake_time)
 
     async def work(state):
+        await asyncio.sleep(0)  # the other emails start to wait now
         clock.now += 5
         if state["raw"] == b"b":
             raise RuntimeError  # a failed run is measured too

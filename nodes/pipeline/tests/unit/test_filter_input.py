@@ -23,6 +23,14 @@ CASES = [
     ("security@mail.evil.com", "mail.evil.com"),                  # plain address
     ("Bank Support <support@bank-alerts.com>", "bank-alerts.com"),  # with display name
     (None, ""),                                                   # no From header
+    # The approved rule: the first address of the first From header.
+    ("a@one.example, b@two.example", "one.example"),
+    ("a@one.example\r\nFrom: b@two.example", "one.example"),
+    ('"b@two.example" <a@one.example>', "one.example"),            # a name is not an address
+    ('"b@two.example"@one.example', "one.example"),               # split at the last @
+    # The same rule, where it misses the real sender. Known: see docs/limitations.md.
+    ("b@two.example <a@one.example>", "two.example"),
+    ("Bank, Inc. <a@one.example>", ""),
 ]
 
 
