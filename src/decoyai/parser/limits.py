@@ -12,7 +12,7 @@ MIB = 1024 * 1024
 
 @dataclass(frozen=True)
 class Limits:
-    """Limits applied by :func:`decoyai.email_parser.parse`.
+    """Limits applied by :func:`decoyai.parser.parse`.
 
     Increment 1 enforces only ``max_input_bytes``. The other limits are
     defined here so the API does not change later; they are enforced from

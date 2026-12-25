@@ -19,11 +19,11 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from decoyai.email_parser import Limits, ParseResult, parse
-from support import FIXTURES, assert_invariants, oracle_body, oracle_headers
+from decoyai.parser import Limits, ParseResult, parse
+from tests.parser.support import FIXTURES, assert_invariants, oracle_body, oracle_headers
 
 EXPECTED = json.loads((Path(__file__).parent / "expected" / "plain_reply.inc1.json").read_text(encoding="utf-8"))
-SCHEMA = json.loads((Path(__file__).resolve().parent.parent / "schema" / "parse_result.v1.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "docs" / "parser" / "parse_result.v1.schema.json").read_text(encoding="utf-8"))
 SECTION3_SHA256 = "5a0b2bf77f47173876da4c55684096718a84f2068b8c72a08764f2689e1f0a45"
 SECTION3_PART_SHA256 = "03b3470ceb66c68a9d6bb1940397e6fc722caa97ec3593aa56fcfa70262ceece"
 

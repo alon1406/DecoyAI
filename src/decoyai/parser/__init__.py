@@ -1,6 +1,6 @@
 """DecoyAI Email Parser: raw RFC 5322 bytes -> NormalizedEmail v1 (``ParseResult``).
 
-    from decoyai.email_parser import parse, Limits
+    from decoyai.parser import parse, Limits
     result = parse(raw_bytes, Limits())
     result.to_json()
 

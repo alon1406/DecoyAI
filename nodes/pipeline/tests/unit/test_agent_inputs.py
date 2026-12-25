@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from decoyai.email_parser import ParseResult, parse
+from decoyai.parser import ParseResult, parse
 from phishfilter.filter import Filter
 from pydantic import ValidationError
 

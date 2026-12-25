@@ -15,10 +15,10 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from decoyai.email_parser import Limits, ParseResult, parse
-from support import assert_invariants, dataset_email, oracle_body, oracle_headers
+from decoyai.parser import Limits, ParseResult, parse
+from tests.parser.support import assert_invariants, dataset_email, oracle_body, oracle_headers
 
-SCHEMA = json.loads((Path(__file__).resolve().parent.parent / "schema" / "parse_result.v1.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "docs" / "parser" / "parse_result.v1.schema.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")

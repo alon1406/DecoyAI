@@ -7,7 +7,7 @@ import re
 from typing import get_args
 
 import pytest
-from decoyai.email_parser import parse
+from decoyai.parser import parse
 from phishfilter.schemas import FilterResult
 from phishfilter.template import decision_from_template
 

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "decoyai"
 version = "0.1.0"
-description = "DecoyAI: multi-agent phishing detection. This package currently contains the Email Parser."
+description = "DecoyAI: detects, classifies and explains AI-generated phishing emails."
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.13,<3",
@@ -21,6 +21,5 @@ dev = [
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
 testpaths = ["tests"]
-norecursedirs = ["tests/fixtures/dataset", ".git", ".venv"]
+addopts = "-p no:cacheprovider"

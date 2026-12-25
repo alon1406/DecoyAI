@@ -4,7 +4,7 @@ Every case is shown in the input / expected / got table at the end of the run.
 """
 
 import pytest
-from decoyai.email_parser import ParseResult, parse
+from decoyai.parser import ParseResult, parse
 
 from decoyai_pipeline.adapters.filter_input import sender_domain_of
 

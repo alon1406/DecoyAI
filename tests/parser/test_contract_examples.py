@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from decoyai.email_parser import parse
-from support import FIXTURES, assert_invariants, oracle_headers
+from decoyai.parser import parse
+from tests.parser.support import FIXTURES, assert_invariants, oracle_headers
 
-CONTRACT = (Path(__file__).resolve().parents[3] / "docs" / "parser" / "normalized-email-v1.md").read_text(encoding="utf-8")
+CONTRACT = (Path(__file__).resolve().parents[2] / "docs" / "parser" / "normalized-email-v1.md").read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")

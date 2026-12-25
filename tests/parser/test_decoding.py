@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from decoyai.email_parser import parse
-from support import assert_invariants, codes, eml
+from decoyai.parser import parse
+from tests.parser.support import assert_invariants, codes, eml
 
 CP1252_TEXT = b"caf\xe9 \x93quoted\x94"  # valid windows-1252, not valid UTF-8
 

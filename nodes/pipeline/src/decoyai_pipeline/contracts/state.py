@@ -8,7 +8,7 @@ import operator
 import time
 from typing import Annotated, TypedDict
 
-from decoyai.email_parser import ParseResult
+from decoyai.parser import ParseResult
 from phishfilter.schemas import FilterResult
 
 from decoyai_pipeline.contracts.results import (

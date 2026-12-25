@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from decoyai.email_parser import Limits
+from decoyai.parser import Limits
 from offline.update import UpdateReport
 from phishfilter.filter import Filter
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from decoyai.email_parser import Limits, parse
-from decoyai.email_parser import api
-from support import assert_invariants, codes, eml
+from decoyai.parser import Limits, parse
+from decoyai.parser import api
+from tests.parser.support import assert_invariants, codes, eml
 
 
 @pytest.mark.parametrize("value", ["text", bytearray(b"From: a@example.org\n\nx"), memoryview(b"x"), None])

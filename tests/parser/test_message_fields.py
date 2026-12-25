@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from decoyai.email_parser import parse
-from support import assert_invariants, codes, eml
+from decoyai.parser import parse
+from tests.parser.support import assert_invariants, codes, eml
 
 
 def _message(*header_lines: str | bytes):

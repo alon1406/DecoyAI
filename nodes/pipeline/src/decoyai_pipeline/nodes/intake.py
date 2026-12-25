@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from decoyai.email_parser import parse
+from decoyai.parser import parse
 from phishfilter.filter import Filter
 
 from decoyai_pipeline.adapters.filter_input import to_filter_input

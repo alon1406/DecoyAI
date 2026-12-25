@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from decoyai.email_parser import parse
-from decoyai.email_parser.headers import header_value
-from support import assert_invariants, codes, eml
+from decoyai.parser import parse
+from decoyai.parser.headers import header_value
+from tests.parser.support import assert_invariants, codes, eml
 
 
 def _headers(raw: bytes):

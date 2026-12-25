@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from decoyai.email_parser import ParseResult
+from decoyai.parser import ParseResult
 
 FIXTURES = Path(__file__).parent / "fixtures"  # synthetic emails, committed
-DATASET_DIR = Path(os.environ.get("DECOYAI_DATASET_DIR", FIXTURES / "dataset"))
+DATASET_DIR = Path(os.environ.get("DECOYAI_DATASET_DIR", Path(__file__).resolve().parents[2] / "data" / "dataset"))
 
 
 def eml(*header_lines: str | bytes, body: bytes = b"Hello.\n", newline: bytes = b"\n") -> bytes:
@@ -27,18 +27,18 @@ def dataset_email(item_id: str) -> bytes:
     Real emails are private and never committed. Skips (does not fail) when the
     file is not available locally: the real-file check is then pending. Never put
     the email's content into a test, a document or an expected result. Fetch the files
-    with ``python3 tools/fetch_fixtures.py``.
+    with ``python3 scripts/fetch_fixtures.py``.
     """
     metadata = DATASET_DIR / "metadata.csv"
     if not metadata.exists():
-        pytest.skip(f"real-file acceptance pending: {metadata} not found (run tools/fetch_fixtures.py)")
+        pytest.skip(f"real-file acceptance pending: {metadata} not found (run scripts/fetch_fixtures.py)")
     with metadata.open(newline="", encoding="utf-8") as handle:
         row = next((r for r in csv.DictReader(handle) if r["id"] == item_id), None)
     if row is None:
         pytest.skip(f"real-file acceptance pending: {item_id} not in metadata.csv")
     path = DATASET_DIR / row["path"]
     if not path.exists():
-        pytest.skip(f"real-file acceptance pending: {path} not found (run tools/fetch_fixtures.py)")
+        pytest.skip(f"real-file acceptance pending: {path} not found (run scripts/fetch_fixtures.py)")
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != row["sha256"]:

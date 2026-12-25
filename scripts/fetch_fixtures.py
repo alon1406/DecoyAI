@@ -1,18 +1,17 @@
 """Fetch raw dataset emails for the acceptance tests and verify them.
 
 Usage:
-    python3 tools/fetch_fixtures.py [ID ...] [--dest DIR]
+    python scripts/fetch_fixtures.py [ID ...] [--dest DIR]
 
 Downloads ``metadata.csv`` and the raw ``.eml`` files for the given dataset
 IDs (default: ``legit_0001``) from the HuggingFace dataset
-``Daniel007sult/decoyai-raw-eml`` into ``tests/fixtures/dataset/``, keeping
-the dataset's paths (for example ``emails/legit/legit_0001.eml``).
+``Daniel007sult/decoyai-raw-eml`` into ``data/dataset/``, keeping the
+dataset's paths (for example ``emails/legit/legit_0001.eml``).
 
 Each file's SHA-256 must equal the ``sha256`` column of its ``metadata.csv``
 row; a file that does not match is deleted and the script exits non-zero.
 
-This is the only code of the Parser package that uses the network. The parser
-and the tests never do. The downloaded files are untrusted data: they are only
+The Parser and the tests never use the network; only this script does. The downloaded files are untrusted data: they are only
 written to disk and hashed here, never opened as anything else. The
 destination directory is git-ignored, so raw emails are never committed.
 """
@@ -27,7 +26,7 @@ import urllib.request
 from pathlib import Path
 
 BASE_URL = "https://huggingface.co/datasets/Daniel007sult/decoyai-raw-eml/resolve/main/"
-DEFAULT_DEST = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "dataset"
+DEFAULT_DEST = Path(__file__).resolve().parent.parent / "data" / "dataset"
 TIMEOUT_S = 60
 
 

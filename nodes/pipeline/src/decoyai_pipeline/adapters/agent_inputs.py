@@ -8,7 +8,7 @@ messages of Parser issues are not copied because some of them do. The one except
 is a note of the Filter, which can name the sender's domain.
 """
 
-from decoyai.email_parser import ParseResult
+from decoyai.parser import ParseResult
 
 from decoyai_pipeline.adapters.filter_input import sender_domain_of
 from decoyai_pipeline.contracts.inputs import (

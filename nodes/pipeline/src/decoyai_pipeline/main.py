@@ -15,7 +15,7 @@ import asyncio
 import json
 import sys
 
-from decoyai.email_parser import Limits
+from decoyai.parser import Limits
 from phishfilter.startup import start_filter
 
 from decoyai_pipeline.agents.placeholders import PLACEHOLDERS

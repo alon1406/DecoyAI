@@ -4,7 +4,7 @@ From address. Missing data -> "" (the Filter reports it as a limitation).
 No normalizing here: the Filter runs normalize_domain itself.
 """
 
-from decoyai.email_parser import ParseResult
+from decoyai.parser import ParseResult
 from phishfilter.schemas import ParsedEmail
 
 

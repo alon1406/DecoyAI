@@ -8,11 +8,11 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from decoyai.email_parser import Limits, ParseResult, json_schema, parse
-from decoyai.email_parser.model import json_schema_text
-from support import eml
+from decoyai.parser import Limits, ParseResult, json_schema, parse
+from decoyai.parser.model import json_schema_text
+from tests.parser.support import eml
 
-SCHEMA_FILE = Path(__file__).resolve().parent.parent / "schema" / "parse_result.v1.schema.json"
+SCHEMA_FILE = Path(__file__).resolve().parents[2] / "docs" / "parser" / "parse_result.v1.schema.json"
 
 SAMPLES = {
     "plain": eml("From: Zoë <zoe@example.org>", "Subject: Grüße", body="Grüße aus Köln\n".encode()),
@@ -70,7 +70,7 @@ def test_failed_result_shape():
 
 
 def test_committed_schema_is_up_to_date():
-    assert SCHEMA_FILE.read_text(encoding="utf-8") == json_schema_text(), "run: python3 tools/export_schema.py"
+    assert SCHEMA_FILE.read_text(encoding="utf-8") == json_schema_text(), "run: python3 scripts/export_schema.py"
     assert json_schema()["title"] == "ParseResult"
 
 

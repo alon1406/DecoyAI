@@ -1,2 +1,0 @@
-# These files are compared byte by byte, so Git must never change their line endings.
-*.eml -text

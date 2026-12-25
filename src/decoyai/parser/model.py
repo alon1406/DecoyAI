@@ -248,6 +248,6 @@ def json_schema() -> dict[str, Any]:
 
 
 def json_schema_text() -> str:
-    """The schema as committed in ``schema/parse_result.v1.schema.json``."""
+    """The schema as committed in ``docs/parser/parse_result.v1.schema.json``."""
     return json.dumps(json_schema(), ensure_ascii=False, indent=2) + "\n"
 
