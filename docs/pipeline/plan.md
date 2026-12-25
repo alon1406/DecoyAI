@@ -261,6 +261,14 @@ With the 13 private-email tests, the Parser has 142 passed. Not tested: Windows.
 | Filter | 232 passed | the same | the same |
 | Pipeline | 440 passed | the same | the same |
 
+**Result after Stage 8B.2, 2026-12-25, commit `78d535a`, in new clones on Linux:** all five passed again, now with one test run for the whole project.
+
+| Python 3.12.3 | Python 3.14.11 | Windows line endings, simulated on Linux |
+|---|---|---|
+| 835 passed, 4 skipped | the same | the same |
+
+Before the restructuring there were 821 tests. All are still there, except that the 8 tests of the old import rules became 26 for the whole project. With the private sample email, 839 pass. The old and the new command gave the same output and exit codes for nine cases, and the graph and the JSON Schema are identical.
+
 **Not tested: a real Windows computer.**
 
 ## Definition of done for the milestone
