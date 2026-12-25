@@ -7,6 +7,7 @@ exception class name is kept: an exception message may quote the email.
 Nothing is retried and there is no time limit yet (architecture.md, section 11).
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Literal
 
@@ -24,7 +25,7 @@ from decoyai_pipeline.contracts.results import (
 )
 
 
-def error_name(error: Exception) -> str:
+def error_name(error: BaseException) -> str:
     """The class name, or "Exception" if the name does not fit the ErrorName contract."""
     name = type(error).__name__
     return name if name.isascii() and name.isidentifier() and len(name) <= 100 else "Exception"
@@ -42,7 +43,7 @@ async def safe_call[Given, Result: AgentResult](
     failure_fields: what a failed result needs besides status and error.
     fits: a last check that the result answers this call.
 
-    A cancelled run is not a failure of the agent, so CancelledError passes through.
+    A cancelled run is not a failure of the agent, so its CancelledError passes through.
     """
     try:
         result = await agent(given)
@@ -52,6 +53,12 @@ async def safe_call[Given, Result: AgentResult](
         if not fits(result):
             raise ValueError
         return result
+    except asyncio.CancelledError as error:
+        # cancelling() counts the requests to cancel this task. With none, the agent let the
+        # cancellation of its own subtask escape, and that is a failure like any other.
+        if asyncio.current_task().cancelling():
+            raise
+        return contract(status="failed", error=error_name(error), **failure_fields)
     except TimeoutError as error:
         return contract(status="timeout", error=error_name(error), **failure_fields)
     except Exception as error:

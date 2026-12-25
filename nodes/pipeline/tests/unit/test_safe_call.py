@@ -114,10 +114,54 @@ def test_strange_exception_class_name_is_replaced(class_name):
         agent="linguistic", status="failed", error="Exception")
 
 
-@pytest.mark.parametrize("stop", [asyncio.CancelledError, KeyboardInterrupt])
-def test_stopping_the_run_is_not_hidden_as_an_agent_failure(stop):
-    with pytest.raises(stop):
-        analyst(raises(stop()))
+def test_ctrl_c_is_not_hidden_as_an_agent_failure():
+    with pytest.raises(KeyboardInterrupt):
+        analyst(raises(KeyboardInterrupt()))
+
+
+# ---------- cancellation: of the run, or only inside the agent ----------
+
+async def cancels_its_own_subtask(given):
+    subtask = asyncio.create_task(asyncio.sleep(60))
+    subtask.cancel()
+    await subtask
+
+
+@pytest.mark.parametrize("agent", [cancels_its_own_subtask, raises(asyncio.CancelledError(SECRET))],
+                         ids=["own subtask", "raised by the agent"])
+def test_cancellation_inside_the_agent_is_its_own_failure(agent):
+    assert [analyst(agent), verify(agent), verify(agent, L2), decide(agent)] == [
+        AnalysisResult(agent="linguistic", status="failed", error="CancelledError"),
+        VerificationResult(level="l1", status="failed", error="CancelledError"),
+        VerificationResult(level="l2", status="failed", error="CancelledError"),
+        SupervisorDecision(status="failed", action="finish", error="CancelledError"),
+    ]
+
+
+async def waits(given):
+    await asyncio.sleep(60)
+
+
+async def waits_for_a_subtask(given):
+    await asyncio.create_task(asyncio.sleep(60))
+
+
+async def cancels_its_subtask_while_stopping(given):
+    try:
+        await asyncio.sleep(60)
+    finally:
+        await cancels_its_own_subtask(given)
+
+
+@pytest.mark.parametrize("agent", [waits, waits_for_a_subtask, cancels_its_subtask_while_stopping])
+def test_cancelling_the_run_is_passed_on_wherever_the_agent_is(agent):
+    async def scenario():
+        call = asyncio.create_task(call_analyst("linguistic", agent, GIVEN))
+        await asyncio.sleep(0.01)  # the agent is waiting now
+        call.cancel()
+        await asyncio.wait([call], timeout=5)
+        return call.cancelled()
+    assert asyncio.run(scenario())
 
 
 # ---------- wrong or invalid results ----------

@@ -82,7 +82,7 @@ class Script:
 
     def _answer(self, name, given, answer):
         self.calls.append((name, given))
-        if isinstance(answer, Exception):
+        if isinstance(answer, BaseException):
             raise answer
         return answer
 
@@ -294,6 +294,8 @@ BROKEN = BrokenFilter(LISTED, None)
 PARTIAL = {
     "linguistic": ({"linguistic": ERROR}, WORKING, [("linguistic", "KeyError")]),
     "attacker": ({"attacker": TimeoutError()}, WORKING, [("attacker", "TimeoutError")]),
+    "analyst cancelled its own work": ({"linguistic": asyncio.CancelledError()}, WORKING,
+                                       [("linguistic", "CancelledError")]),
     "l1": ({"l1": ERROR}, WORKING, [("verification_l1", "KeyError")]),
     "l2": ({"l2": TimeoutError()}, WORKING, [("verification_l2", "TimeoutError")]),
     "filter without a list": ({}, EMPTY, [("filter", "FilterUnavailable")]),

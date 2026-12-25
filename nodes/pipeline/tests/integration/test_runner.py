@@ -2,6 +2,7 @@
 
 import asyncio
 import inspect
+from dataclasses import replace
 from types import SimpleNamespace
 
 import langsmith
@@ -23,8 +24,10 @@ LISTED = b"From: a@evil.example\r\n\r\nhello"
 BROKEN = b"From: a@good.example\r\n\r\nbreak the pipeline"
 
 
-def real_graph():
-    return build_graph(Filter([("evil.example", "test")], "2026-12-23T00:00:00Z"), PLACEHOLDERS)
+def real_graph(**agents):
+    """The complete graph. agents: the placeholders to replace."""
+    return build_graph(Filter([("evil.example", "test")], "2026-12-23T00:00:00Z"),
+                       replace(PLACEHOLDERS, **agents))
 
 
 def go(coroutine):
@@ -118,7 +121,99 @@ def test_input_that_is_not_bytes_gives_an_emergency_result():
     assert_emergency(go(run_email(real_graph(), "text")), "TypeError")
 
 
-def test_cancelling_a_run_is_not_hidden_as_a_result():
+# ---------- cancellation, with the complete graph ----------
+
+class Waiting:
+    """An agent that never answers. It records which emails it started and stopped."""
+
+    def __init__(self, waits_for=lambda body: True):
+        self.waits_for = waits_for
+        self.started, self.stopped = [], []
+
+    async def __call__(self, given):
+        if self.waits_for(given.body):
+            self.started.append(given.body)
+            try:
+                await asyncio.sleep(60)
+            finally:
+                self.stopped.append(given.body)
+        return await PLACEHOLDERS.linguistic(given)
+
+    async def until(self, count: int) -> None:
+        while len(self.started) < count:
+            await asyncio.sleep(0.01)
+
+
+def test_cancelling_a_run_is_passed_on_and_leaves_nothing_running():
+    async def scenario():
+        agent = Waiting()
+        before = asyncio.all_tasks()
+        run = asyncio.create_task(run_email(real_graph(linguistic=agent), NORMAL))
+        await agent.until(1)
+        run.cancel()
+        await asyncio.wait([run])
+        return run.cancelled(), agent.stopped, asyncio.all_tasks() - before
+    assert go(scenario()) == (True, ["hello"], set())
+
+
+def test_a_time_limit_around_a_run_still_works():
+    async def scenario():
+        async with asyncio.timeout(0.2):
+            await run_email(real_graph(linguistic=Waiting()), NORMAL)
+    with pytest.raises(TimeoutError):
+        go(scenario())
+
+
+def test_cancelling_one_run_does_not_touch_the_others():
+    async def scenario():
+        agent = Waiting(lambda body: body == "break the pipeline")
+        graph = real_graph(linguistic=agent)
+        first, stuck, last = [asyncio.create_task(run_email(graph, raw))
+                              for raw in (LISTED, BROKEN, NORMAL)]
+        await agent.until(1)
+        stuck.cancel()
+        await asyncio.wait([first, stuck, last])
+        assert stuck.cancelled()
+        return first.result(), last.result()
+    assert [run.final.verdict for run in go(scenario())] == ["phishing", "pending"]
+
+
+def test_cancelling_a_batch_stops_every_run_and_starts_no_other():
+    async def scenario():
+        agent = Waiting()
+        batch = asyncio.create_task(run_batch(
+            real_graph(linguistic=agent), [NORMAL] * 5, max_concurrent=2))
+        await agent.until(2)
+        batch.cancel()
+        await asyncio.wait([batch])
+        return batch.cancelled(), len(agent.started), len(agent.stopped)
+    assert go(scenario()) == (True, 2, 2)
+
+
+@pytest.mark.parametrize("name", ["linguistic", "attacker", "verification", "orchestrator"])
+def test_cancellation_inside_an_agent_stays_a_failure_of_that_agent(name):
+    """Every other email, and the other agents of the same email, go on."""
+    calls = 0
+
+    async def agent(given):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            subtask = asyncio.create_task(asyncio.sleep(60))
+            subtask.cancel()
+            await subtask
+        return await getattr(PLACEHOLDERS, name)(given)
+    runs = go(run_batch(real_graph(**{name: agent}), [NORMAL] * 3, max_concurrent=1))
+    failed = runs.pop(1).final
+    component = "verification_l1" if name == "verification" else name
+    assert failed.failures == (Failure(component=component, error="CancelledError"),)
+    assert failed.reason == (
+        "orchestrator_failed" if name == "orchestrator" else "agents_not_implemented")
+    assert [(run.final.reason, run.final.failures) for run in runs] == [
+        ("agents_not_implemented", ())] * 2
+
+
+def test_cancellation_that_leaves_the_graph_is_not_hidden_as_a_result():
     async def cancelled(state):
         raise asyncio.CancelledError
     with pytest.raises(asyncio.CancelledError):

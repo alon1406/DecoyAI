@@ -164,7 +164,7 @@ UserOutput:          verdict, explanation        (projected from FinalResult)
 - `error` is required for `failed` and `timeout`, and is not allowed for any other status. It holds only an identifier such as `KeyError`. An exception message could contain email text, so it is never passed on.
 - `skipped` exists only for verification. It means the verifier was not called because both analyses failed.
 - An agent call that raises becomes `failed`; a `TimeoutError` becomes `timeout`. Every result is validated again after the call. A result that is invalid, of the wrong type, or meant for another call (another analyst, another level, or `skipped`) becomes `failed`.
-- Cancelling a run is not an agent failure, so it is passed on.
+- Cancelling a run is not an agent failure, so it is passed on. If nobody cancelled the run, a `CancelledError` from an agent means that it let the cancellation of its own subtask escape. That is an ordinary failure of the agent, `failed` with the error `CancelledError`.
 - Validation errors of the contracts do not quote the rejected value, which may be email text.
 - `FinalResult` accepts only the pairs of `verdict` and `reason` in section 7. So a failure that prevents a decision can never be reported as `legitimate`. A partial failure is different: if the Orchestrator still has enough evidence and decides, the reason is `orchestrator_decision`, its verdict stands, and the failure is listed in `failures`.
 
